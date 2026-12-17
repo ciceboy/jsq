@@ -63,6 +63,12 @@ jobs:
           (cd out && zip -qry ../DuoCalc-unsigned.ipa Payload)
           ls -lh DuoCalc-unsigned.ipa
 
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: DuoCalc-unsigned-ipa
+          path: DuoCalc-unsigned.ipa
+
       - name: Build for iPhone Duo simulator
         run: |
           xcodebuild -project DuoCalc.xcodeproj -scheme DuoCalc -configuration Debug \
@@ -73,6 +79,7 @@ jobs:
 
       - name: Boot iPhone Duo simulator and screenshot
         continue-on-error: true
+        timeout-minutes: 6
         run: |
           UDID=$(xcrun simctl list devices -j | python3 -c '
           import json, sys
@@ -93,12 +100,6 @@ jobs:
           sleep 6
           xcrun simctl io "$UDID" screenshot "$PWD/screenshot-duo.png"
           ls -l screenshot-duo.png
-
-      - name: Upload IPA
-        uses: actions/upload-artifact@v4
-        with:
-          name: DuoCalc-unsigned-ipa
-          path: DuoCalc-unsigned.ipa
 
       - name: Upload screenshot
         if: always()
