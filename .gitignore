@@ -1,0 +1,6 @@
+build/
+out/
+DerivedData/
+DuoCalc.xcodeproj/
+screenshot-duo.png
+.DS_Store

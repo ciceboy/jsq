@@ -1,0 +1,54 @@
+name: DuoCalc
+
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "27.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+
+targets:
+  DuoCalc:
+    type: application
+    platform: iOS
+    deploymentTarget: "27.0"
+    sources:
+      - path: DuoCalc
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.duocalc
+        PRODUCT_NAME: DuoCalc
+        MARKETING_VERSION: "2.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    info:
+      path: DuoCalc/Info.plist
+      properties:
+        CFBundleDisplayName: 双屏计算器
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+
+schemes:
+  DuoCalc:
+    build:
+      targets:
+        DuoCalc: all
+    run:
+      config: Debug
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
