@@ -4,7 +4,7 @@ struct VerticalLayoutView: View {
     let unfolded: Bool
     let halfFold: Bool
     let isDuo: Bool
-    var topSafeArea: CGFloat = 0
+    var safeInsets: EdgeInsets = EdgeInsets()
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var model: CalculatorModel
     @State private var keypadHidden = false
@@ -27,6 +27,10 @@ struct VerticalLayoutView: View {
             // 展开竖屏时状态栏仍在顶部，额外留顶部空间并加大右侧避让。
             let statusInset: CGFloat = isDuo ? max(120.0, min(width * 0.17, 180.0)) : 0
             let topInset: CGFloat = (isDuo && unfolded && !landscape) ? max(48.0, height * 0.05) : 0
+            // 普通 iPhone 横屏时灵动岛在侧边，左右各留出安全区
+            let hSafe: Bool = landscape && !isDuo
+            let safeLeading: CGFloat = hSafe ? safeInsets.leading : 0
+            let safeTrailing: CGFloat = hSafe ? safeInsets.trailing : 0
             let theme = settings.theme
 
             VStack(spacing: 0) {
@@ -34,14 +38,14 @@ struct VerticalLayoutView: View {
                     // 历史与结果整块区域都可轻点弹出菜单；行点击与顶部按钮在手势优先级上更高
                     VStack(spacing: 0) {
                         // 历史记录从更靠上的位置开始，最新一条在最下方
-                        HistoryListView(scale: ui, trailingInset: statusInset)
+                        HistoryListView(scale: ui, trailingInset: statusInset + safeTrailing)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                            .padding(.leading, 48 * ui)
+                            .padding(.leading, 48 * ui + safeLeading)
                             .padding(.top, 4 + topInset)
 
                         DisplayView(scale: displayScale)
                             .padding(.leading, 56)
-                            .padding(.trailing, 18)
+                            .padding(.trailing, 18 + safeTrailing)
                             .padding(.top, 2)
                             .padding(.bottom, 10)
                     }
@@ -56,9 +60,9 @@ struct VerticalLayoutView: View {
                         GearButton(scale: ui * (landscape ? 0.9 : 1.0))
                         Spacer()
                     }
-                    .padding(.leading, 16)
-                    .padding(.trailing, 16)
-                    .padding(.top, max(14, (isDuo ? 0 : topSafeArea) + 4))
+                    .padding(.leading, 16 + safeLeading)
+                    .padding(.trailing, 16 + safeTrailing)
+                    .padding(.top, max(14, (isDuo ? 0 : safeInsets.top) + 4))
                 }
                 .frame(height: topHeight)
                 .frame(maxWidth: .infinity)
@@ -74,11 +78,13 @@ struct VerticalLayoutView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .padding(.leading, 8)
+                    .padding(.leading, 8 + safeLeading)
                     .padding(.bottom, 4)
                 }
                 if !keypadHidden {
                     keypad(landscape: landscape)
+                        .padding(.leading, safeLeading)
+                        .padding(.trailing, safeTrailing)
                         .frame(height: height * baseRatio)
                 }
             }
