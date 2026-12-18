@@ -345,6 +345,14 @@ final class CalculatorModel: ObservableObject {
         return idx + 1
     }
 
+    /// 普通键盘的智能括号键：当前是否适合补一个右括号
+    var canCloseParen: Bool {
+        guard !justEvaluated, !errorState else { return false }
+        let opens = expr.filter { $0 == "(" }.count
+        let closes = expr.filter { $0 == ")" }.count
+        return opens > closes && endsWithOperand(expr)
+    }
+
     /// 单独的负数（如 −5、-5）加括号，避免 −5² 被算成 −25
     private func parenthesizedIfNegative(_ s: String) -> String {
         guard s.hasPrefix("−") || s.hasPrefix("-") else { return s }
