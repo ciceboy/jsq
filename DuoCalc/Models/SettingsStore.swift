@@ -30,7 +30,7 @@ final class SettingsStore: ObservableObject {
     init() {
         let d = UserDefaults.standard
         d.register(defaults: [
-            "duocalc.themeID": "midnightGreen",
+            "duocalc.themeID": "aurora",
             "duocalc.soundID": "drop",
             "duocalc.haptics": true,
             "duocalc.fontLevel": 2,
@@ -39,7 +39,9 @@ final class SettingsStore: ObservableObject {
             "duocalc.funSoundMode": FunSoundMode.random.rawValue,
             "duocalc.funSoundIndex": 1
         ])
-        themeID = d.string(forKey: "duocalc.themeID") ?? "midnightGreen"
+        let storedTheme = d.string(forKey: "duocalc.themeID") ?? "aurora"
+        // 旧版本主题已删除时回落到默认主题
+        themeID = CalcTheme.all.contains(where: { $0.id == storedTheme }) ? storedTheme : "aurora"
         let storedSound = d.string(forKey: "duocalc.soundID") ?? "drop"
         soundID = (storedSound == "voice") ? "drop" : storedSound
         hapticsEnabled = d.bool(forKey: "duocalc.haptics")

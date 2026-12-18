@@ -16,7 +16,7 @@ struct RootView: View {
                 let unfolded = (hSize == .regular && vSize == .regular)
                 VerticalLayoutView(unfolded: unfolded, halfFold: halfFold, isDuo: isDuo, safeInsets: safeInsets)
                     .frame(width: geo.size.width, height: geo.size.height)
-                    .background(settings.theme.background.ignoresSafeArea())
+                    .background(settings.theme.backgroundStyle.ignoresSafeArea())
                     .modifier(HingeWatcher(halfFold: $halfFold, isDuo: $isDuo))
             }
             .ignoresSafeArea()
