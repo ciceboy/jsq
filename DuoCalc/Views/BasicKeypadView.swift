@@ -17,7 +17,8 @@ struct BasicKeypadView: View {
     }
 
     private var keys: [GridKey] {
-        [
+        let closable = model.canCloseParen
+        return [
             GridKey(key: .clear, label: "C", col: 0, row: 0, style: .accent),
             GridKey(key: .divide, label: "÷", col: 1, row: 0, style: .accent),
             GridKey(key: .multiply, label: "×", col: 2, row: 0, style: .accent),
@@ -38,7 +39,6 @@ struct BasicKeypadView: View {
             GridKey(key: .digit("3"), label: "3", col: 2, row: 3),
             GridKey(key: .equals, label: "=", col: 3, row: 3, rowSpan: 2, style: .accent),
 
-            let closable = model.canCloseParen
             GridKey(key: closable ? .closeParen : .openParen, label: closable ? ")" : "(", col: 0, row: 4, style: .function),
             GridKey(key: .digit("0"), label: "0", col: 1, row: 4),
             GridKey(key: .percent, label: "%", col: 2, row: 4, style: .function)
