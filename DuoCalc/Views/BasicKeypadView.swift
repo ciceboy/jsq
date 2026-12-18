@@ -41,7 +41,7 @@ struct BasicKeypadView: View {
 
             GridKey(key: closable ? .closeParen : .openParen, label: "( )", col: 0, row: 4, style: .function),
             GridKey(key: .digit("0"), label: "0", col: 1, row: 4),
-            GridKey(key: .percent, label: "%", col: 2, row: 4, style: .function)
+            GridKey(key: .dot, label: ".", col: 2, row: 4)
         ]
     }
 }
