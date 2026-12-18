@@ -21,6 +21,7 @@ final class CalculatorModel: ObservableObject {
     @Published var toast: String?
 
     private var expr: String = ""
+    private var evaluatedExpression: String = ""
     private var justEvaluated = false
     private var errorState = false
     private var memory: Double = 0
@@ -32,7 +33,12 @@ final class CalculatorModel: ObservableObject {
         self.settings = settings
         if let data = UserDefaults.standard.data(forKey: historyKey),
            let saved = try? JSONDecoder().decode([HistoryEntry].self, from: data) {
-            history = saved
+            // 旧版本历史按“最新在前”保存；统一迁移为时间正序（最新在最后）
+            if let first = saved.first, let last = saved.last, first.date > last.date {
+                history = saved.reversed()
+            } else {
+                history = saved
+            }
         }
     }
 
@@ -302,17 +308,19 @@ final class CalculatorModel: ObservableObject {
         }
         let result = format(value)
         let entry = HistoryEntry(expression: raw, result: result)
-        history.insert(entry, at: 0)
+        history.append(entry)
         if history.count > 500 {
-            history.removeLast(history.count - 500)
+            history.removeFirst(history.count - 500)
         }
         saveHistory()
+        evaluatedExpression = raw
         expr = result
         justEvaluated = true
     }
 
     private func clearEntry() {
         expr = ""
+        evaluatedExpression = ""
         justEvaluated = false
         errorState = false
         expressionText = ""
@@ -330,15 +338,15 @@ final class CalculatorModel: ObservableObject {
             displayText = "0"
             return
         }
-        expressionText = expr
-        if isPlainNumber(expr) {
+        if justEvaluated {
+            // 按 = 之后：上方小字显示完整算式，大字显示结果
+            expressionText = evaluatedExpression
             displayText = expr.replacingOccurrences(of: "−", with: "-")
             return
         }
-        let balanced = balanceParens(expr)
-        if let value = Evaluator.evaluate(balanced, radians: radians), value.isFinite {
-            displayText = format(value)
-        }
+        // 输入过程中不结算：大字直接显示正在输入的完整算式
+        expressionText = ""
+        displayText = expr
     }
 
     // MARK: - Helpers
@@ -448,6 +456,7 @@ final class CalculatorModel: ObservableObject {
         let total = history.compactMap { Double($0.result) }.reduce(0, +)
         let sum = format(total)
         expr = sum
+        evaluatedExpression = ""
         justEvaluated = true
         errorState = false
         refreshDisplay()

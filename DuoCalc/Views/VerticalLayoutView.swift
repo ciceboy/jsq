@@ -27,7 +27,33 @@ struct VerticalLayoutView: View {
             let theme = settings.theme
 
             VStack(spacing: 0) {
-                VStack(spacing: 0) {
+                ZStack(alignment: .top) {
+                    // 最底层背景：轻点显示区弹出菜单；不放在父容器上，避免吞掉齿轮与历史行的点击
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            model.showDisplayMenu = true
+                        }
+
+                    VStack(spacing: 0) {
+                        // 历史记录从更靠上的位置开始，最新一条在最下方
+                        HistoryListView(scale: ui, trailingInset: statusInset)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                            .padding(.leading, showModeSwitch ? 0 : 48 * ui)
+                            .padding(.top, showModeSwitch ? 46 * ui * 0.9 : 4)
+
+                        DisplayView(scale: displayScale)
+                            .padding(.leading, 56)
+                            .padding(.trailing, 18)
+                            .padding(.top, 2)
+                            .padding(.bottom, 10)
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                model.showDisplayMenu = true
+                            }
+                    }
+
+                    // 顶栏按钮浮在最上层：左齿轮、右模式切换
                     HStack {
                         GearButton(scale: ui * (landscape ? 0.9 : 1.0))
                         Spacer()
@@ -37,18 +63,7 @@ struct VerticalLayoutView: View {
                     }
                     .padding(.leading, 16)
                     .padding(.trailing, showModeSwitch ? statusInset : 16)
-                    .padding(.top, 14)
-                    .padding(.bottom, 4)
-
-                    // 历史记录放在右上方，上下滚动；右侧留出状态栏的安全距离
-                    HistoryListView(scale: ui, trailingInset: statusInset)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-
-                    DisplayView(scale: displayScale)
-                        .padding(.leading, 56)
-                        .padding(.trailing, 18)
-                        .padding(.top, 2)
-                        .padding(.bottom, 10)
+                    .padding(.top, 4)
                 }
                 .frame(height: topHeight)
                 .frame(maxWidth: .infinity)
@@ -67,11 +82,6 @@ struct VerticalLayoutView: View {
                     .padding(.leading, 8)
                     .padding(.bottom, 4)
                 }
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    model.showDisplayMenu = true
-                }
-
                 if !keypadHidden {
                     keypad(landscape: landscape)
                         .frame(height: height * baseRatio)

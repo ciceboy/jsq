@@ -39,21 +39,29 @@ struct HistoryListView: View {
     @EnvironmentObject private var model: CalculatorModel
 
     var body: some View {
-        ScrollView {
-            LazyVStack(spacing: 1) {
-                ForEach(model.history) { entry in
-                    HistoryRowView(entry: entry,
-                                   scale: scale,
-                                   highlighted: model.selectedRowID == entry.id,
-                                   theme: settings.theme,
-                                   fontScale: settings.fontScale)
-                        .onTapGesture {
-                            model.tapRow(entry)
-                        }
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(spacing: 1) {
+                    ForEach(model.history) { entry in
+                        HistoryRowView(entry: entry,
+                                       scale: scale,
+                                       highlighted: model.selectedRowID == entry.id,
+                                       theme: settings.theme,
+                                       fontScale: settings.fontScale)
+                            .onTapGesture {
+                                model.tapRow(entry)
+                            }
+                    }
                 }
+                .padding(.leading, 8)
+                .padding(.trailing, 8 + trailingInset)
             }
-            .padding(.leading, 8)
-            .padding(.trailing, 8 + trailingInset)
+            .onAppear {
+                scrollToLatest(proxy, animated: false)
+            }
+            .onChange(of: model.history.last?.id) { _, _ in
+                scrollToLatest(proxy, animated: true)
+            }
         }
         .confirmationDialog("",
                             isPresented: Binding(
@@ -70,6 +78,21 @@ struct HistoryListView: View {
                 Button("删除该行", role: .destructive) { model.dismissRowMenu(); model.deleteRow(entry) }
                 Button("清空", role: .destructive) { model.dismissRowMenu(); model.requestClear() }
                 Button("取消", role: .cancel) { model.dismissRowMenu() }
+            }
+        }
+    }
+
+    /// 历史按时间正序展示，最新一条在最下方；出现或新增时滚到底部
+    private func scrollToLatest(_ proxy: ScrollViewProxy, animated: Bool) {
+        guard let last = model.history.last else { return }
+        let target = last.id
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
+            if animated {
+                withAnimation(.easeOut(duration: 0.2)) {
+                    proxy.scrollTo(target, anchor: .bottom)
+                }
+            } else {
+                proxy.scrollTo(target, anchor: .bottom)
             }
         }
     }
