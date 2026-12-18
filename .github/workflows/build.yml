@@ -20,25 +20,6 @@ jobs:
           xcodebuild -version
           xcrun simctl list devices available | grep -E "^-- |iPhone Duo|iPhone 18 Pro" || true
 
-      - name: Generate voice sound pack (zh-CN TTS)
-        run: |
-          mkdir -p DuoCalc/Resources/Audio
-          VOICE=$(say -v '?' 2>/dev/null | grep -m1 'zh_CN' | awk '{print $1}') || true
-          if [ -n "${VOICE:-}" ]; then
-            echo "Using macOS voice: $VOICE"
-            gen() {
-              say -v "$VOICE" -r 200 -o "DuoCalc/Resources/Audio/voice_$1.wav" \
-                --data-format=LEI16@22050 --file-format=WAVE "$2" || true
-            }
-            gen 0 "零"; gen 1 "一"; gen 2 "二"; gen 3 "三"; gen 4 "四"
-            gen 5 "五"; gen 6 "六"; gen 7 "七"; gen 8 "八"; gen 9 "九"
-            gen dot "点"; gen add "加"; gen sub "减"; gen mul "乘"; gen div "除"
-            gen eq "等于"; gen clear "清除"; gen back "退格"; gen pct "百分号"; gen sign "正负"
-            ls -l DuoCalc/Resources/Audio/voice_*.wav | head -5
-          else
-            echo "No zh_CN voice installed on this runner; the app will fall back to on-device AVSpeechSynthesizer for the voice pack."
-          fi
-
       - name: Install XcodeGen
         run: |
           HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
@@ -77,34 +58,3 @@ jobs:
             -derivedDataPath build \
             build -quiet
 
-      - name: Boot iPhone Duo simulator and screenshot
-        continue-on-error: true
-        timeout-minutes: 6
-        run: |
-          UDID=$(xcrun simctl list devices -j | python3 -c '
-          import json, sys
-          data = json.load(sys.stdin)["devices"]
-          for runtime, devices in data.items():
-              if "iOS-27-2" not in runtime:
-                  continue
-              for device in devices:
-                  if device["name"] == "iPhone Duo":
-                      print(device["udid"])
-                      raise SystemExit
-          ')
-          echo "Duo UDID: $UDID"
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/DuoCalc.app
-          xcrun simctl launch "$UDID" com.example.duocalc || true
-          sleep 6
-          xcrun simctl io "$UDID" screenshot "$PWD/screenshot-duo.png"
-          ls -l screenshot-duo.png
-
-      - name: Upload screenshot
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: duo-simulator-screenshot
-          path: screenshot-duo.png
-          if-no-files-found: ignore

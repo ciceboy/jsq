@@ -29,7 +29,7 @@ struct VerticalLayoutView: View {
                     }
                     .padding(.leading, (landscape ? 16 : 14) * ui)
                     .padding(.trailing, (landscape ? 16 : 14) * ui)
-                    .padding(.top, landscape ? 14 : 10 * ui)
+                    .padding(.top, landscape ? 20 : 10 * ui)
                     .padding(.bottom, landscape ? 2 : 4 * ui)
 
                     // 历史列表独占剩余空间，底部不再与结果重叠

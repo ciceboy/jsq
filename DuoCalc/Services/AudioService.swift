@@ -18,7 +18,8 @@ final class AudioService {
 
         if packID == "voice" {
             guard let cue else { return }
-            if let url = voiceURL(cue: cue), let p = makePlayer(url) {
+            // 构建时生成的 wav 若过短（空音频）则回退到系统中文语音合成
+            if let url = voiceURL(cue: cue), let p = makePlayer(url), p.duration >= 0.15 {
                 p.play()
                 return
             }
