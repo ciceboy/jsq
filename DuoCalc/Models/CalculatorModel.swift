@@ -443,9 +443,10 @@ final class CalculatorModel: ObservableObject {
             displayText = expr.replacingOccurrences(of: "−", with: "-")
             return
         }
-        // 输入过程中不结算：大字直接显示正在输入的完整算式，未闭合括号自动补齐显示
+        // 输入过程中不结算：大字直接显示正在输入的完整算式
+        // 只自动补齐函数键自带的括号（如 sin(90 → sin(90)），手动按的 ( 不显示右括号
         expressionText = ""
-        displayText = balanceParens(expr)
+        displayText = balanceFunctionParens(expr)
     }
 
     // MARK: - Helpers
@@ -482,6 +483,27 @@ final class CalculatorModel: ObservableObject {
             return s + String(repeating: ")", count: opens - closes)
         }
         return s
+    }
+
+    /// 仅用于显示：只补齐函数键产生的未闭合括号，手动按的 ( 保持原样
+    private func balanceFunctionParens(_ s: String) -> String {
+        var stack: [Bool] = []
+        var prev: Character? = nil
+        for ch in s {
+            if ch == "(" {
+                let isFn = prev.map { $0.isLetter || $0 == "√" || $0 == "∛" } ?? false
+                stack.append(isFn)
+            } else if ch == ")" {
+                if !stack.isEmpty { stack.removeLast() }
+            }
+            if ch != " " { prev = ch }
+        }
+        var out = s
+        while let top = stack.last, top {
+            out += ")"
+            stack.removeLast()
+        }
+        return out
     }
 
     private func currentValue() -> Double? {
