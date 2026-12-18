@@ -6,9 +6,10 @@ struct HistoryRowView: View {
     let highlighted: Bool
     let theme: CalcTheme
     let fontScale: CGFloat
+    var compact: Bool = false
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
+        HStack(alignment: .firstTextBaseline, spacing: compact ? 6 : 10) {
             if let note = entry.note, !note.isEmpty {
                 Text(note)
                     .font(.system(size: 15 * scale * fontScale * 0.8))
@@ -22,8 +23,8 @@ struct HistoryRowView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         }
-        .padding(.vertical, 8 * scale)
-        .padding(.horizontal, 12 * scale)
+        .padding(.vertical, compact ? 3 * scale : 8 * scale)
+        .padding(.horizontal, compact ? 8 * scale : 12 * scale)
         .background(
             RoundedRectangle(cornerRadius: 8)
                 .fill(highlighted ? theme.functionKey : Color.clear)
@@ -34,24 +35,28 @@ struct HistoryRowView: View {
 
 struct HistoryListView: View {
     let scale: CGFloat
+    var compact: Bool = false
+    var trailingInset: CGFloat = 0
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var model: CalculatorModel
 
     var body: some View {
         ScrollView {
-            LazyVStack(spacing: 2) {
+            LazyVStack(spacing: compact ? 1 : 2) {
                 ForEach(model.history) { entry in
                     HistoryRowView(entry: entry,
                                    scale: scale,
                                    highlighted: model.selectedRowID == entry.id,
                                    theme: settings.theme,
-                                   fontScale: settings.fontScale)
+                                   fontScale: settings.fontScale,
+                                   compact: compact)
                         .onTapGesture {
                             model.tapRow(entry)
                         }
                 }
             }
-            .padding(.horizontal, 8)
+            .padding(.leading, 8)
+            .padding(.trailing, 8 + trailingInset)
         }
         .confirmationDialog("",
                             isPresented: Binding(
