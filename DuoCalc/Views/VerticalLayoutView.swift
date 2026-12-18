@@ -28,13 +28,7 @@ struct VerticalLayoutView: View {
 
             VStack(spacing: 0) {
                 ZStack(alignment: .top) {
-                    // 最底层背景：轻点显示区弹出菜单；不放在父容器上，避免吞掉齿轮与历史行的点击
-                    Color.clear
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            model.showDisplayMenu = true
-                        }
-
+                    // 历史与结果整块区域都可轻点弹出菜单；行点击与顶部按钮在手势优先级上更高
                     VStack(spacing: 0) {
                         // 历史记录从更靠上的位置开始，最新一条在最下方
                         HistoryListView(scale: ui, trailingInset: statusInset)
@@ -47,10 +41,11 @@ struct VerticalLayoutView: View {
                             .padding(.trailing, 18)
                             .padding(.top, 2)
                             .padding(.bottom, 10)
-                            .contentShape(Rectangle())
-                            .onTapGesture {
-                                model.showDisplayMenu = true
-                            }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        model.showDisplayMenu = true
                     }
 
                     // 顶栏按钮浮在最上层：左上角齿轮（模式随横竖屏自动切换，不再有模式按钮）
@@ -60,7 +55,7 @@ struct VerticalLayoutView: View {
                     }
                     .padding(.leading, 16)
                     .padding(.trailing, 16)
-                    .padding(.top, 4)
+                    .padding(.top, 14)
                 }
                 .frame(height: topHeight)
                 .frame(maxWidth: .infinity)

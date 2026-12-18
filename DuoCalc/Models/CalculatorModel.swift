@@ -436,6 +436,27 @@ final class CalculatorModel: ObservableObject {
         if settings.hapticsEnabled {
             Haptics.impact(style)
         }
+
+        if settings.funSoundEnabled {
+            switch settings.funSoundModeValue {
+            case .random:
+                AudioService.shared.playFunRandom()
+                return
+            case .independent:
+                if let sound = FunSound.sound(id: settings.funSoundIndex) {
+                    AudioService.shared.playFun(sound)
+                } else {
+                    AudioService.shared.playFunRandom()
+                }
+                return
+            case .onEquals:
+                if key == .equals {
+                    AudioService.shared.playFunRandom()
+                    return
+                }
+            }
+        }
+
         AudioService.shared.play(packID: settings.soundID, isDigit: isDigit)
     }
 

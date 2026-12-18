@@ -193,23 +193,94 @@ struct SoundPickerView: View {
 
     var body: some View {
         ScrollView {
-            SettingsCard(theme: theme) {
-                ForEach(SoundPack.all) { pack in
-                    Button {
-                        settings.soundID = pack.id
-                        if pack.id != "off" {
-                            AudioService.shared.play(packID: pack.id, isDigit: true)
+            VStack(spacing: 16) {
+                SettingsCard(theme: theme) {
+                    ForEach(SoundPack.all) { pack in
+                        Button {
+                            settings.soundID = pack.id
+                            if pack.id != "off" {
+                                AudioService.shared.play(packID: pack.id, isDigit: true)
+                            }
+                        } label: {
+                            PickerRow(title: pack.name,
+                                      subtitle: pack.detail,
+                                      selected: settings.soundID == pack.id,
+                                      theme: theme)
                         }
-                    } label: {
-                        PickerRow(title: pack.name,
-                                  subtitle: pack.detail,
-                                  selected: settings.soundID == pack.id,
-                                  theme: theme)
-                    }
-                    .buttonStyle(.plain)
+                        .buttonStyle(.plain)
 
-                    if pack.id != SoundPack.all.last?.id {
-                        SettingsDivider(theme: theme)
+                        if pack.id != SoundPack.all.last?.id {
+                            SettingsDivider(theme: theme)
+                        }
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("搞笑语音")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(theme.historyText)
+                        .padding(.leading, 4)
+
+                    SettingsCard(theme: theme) {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("搞笑语音开关")
+                                    .font(.system(size: 17))
+                                    .foregroundColor(theme.displayText)
+                                Text("网络热梗语音，可选三种播放方式")
+                                    .font(.system(size: 12))
+                                    .foregroundColor(theme.historyText)
+                            }
+                            Spacer()
+                            Toggle("", isOn: $settings.funSoundEnabled)
+                                .labelsHidden()
+                                .tint(theme.accentKey)
+                        }
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 11)
+
+                        if settings.funSoundEnabled {
+                            ForEach(FunSoundMode.allCases) { mode in
+                                SettingsDivider(theme: theme)
+                                Button {
+                                    settings.funSoundMode = mode.rawValue
+                                } label: {
+                                    PickerRow(title: mode.name,
+                                              subtitle: mode.detail,
+                                              selected: settings.funSoundMode == mode.rawValue,
+                                              theme: theme)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                }
+
+                if settings.funSoundEnabled && settings.funSoundModeValue == .independent {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("选择语音")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(theme.historyText)
+                            .padding(.leading, 4)
+
+                        SettingsCard(theme: theme) {
+                            ForEach(FunSound.all) { sound in
+                                Button {
+                                    settings.funSoundIndex = sound.id
+                                    AudioService.shared.playFun(sound)
+                                } label: {
+                                    PickerRow(title: sound.name,
+                                              subtitle: sound.line,
+                                              selected: settings.funSoundIndex == sound.id,
+                                              theme: theme)
+                                }
+                                .buttonStyle(.plain)
+
+                                if sound.id != FunSound.all.last?.id {
+                                    SettingsDivider(theme: theme)
+                                }
+                            }
+                        }
                     }
                 }
             }

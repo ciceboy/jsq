@@ -11,14 +11,14 @@ struct HistoryRowView: View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             if let note = entry.note, !note.isEmpty {
                 Text(note)
-                    .font(.system(size: 17 * scale * fontScale * 0.85))
-                    .foregroundColor(theme.historyText)
+                    .font(.system(size: 20 * scale * fontScale * 0.85))
+                    .foregroundColor(theme.displayText)
                     .lineLimit(1)
             }
             Spacer(minLength: 12)
             Text(entry.lineText)
-                .font(.system(size: 20 * scale * fontScale))
-                .foregroundColor(theme.historyText)
+                .font(.system(size: 24 * scale * fontScale))
+                .foregroundColor(theme.displayText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         }

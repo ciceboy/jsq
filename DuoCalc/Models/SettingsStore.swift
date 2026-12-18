@@ -17,6 +17,15 @@ final class SettingsStore: ObservableObject {
     @Published var decimals: Int {
         didSet { UserDefaults.standard.set(decimals, forKey: "duocalc.decimals") }
     }
+    @Published var funSoundEnabled: Bool {
+        didSet { UserDefaults.standard.set(funSoundEnabled, forKey: "duocalc.funSoundEnabled") }
+    }
+    @Published var funSoundMode: String {
+        didSet { UserDefaults.standard.set(funSoundMode, forKey: "duocalc.funSoundMode") }
+    }
+    @Published var funSoundIndex: Int {
+        didSet { UserDefaults.standard.set(funSoundIndex, forKey: "duocalc.funSoundIndex") }
+    }
 
     init() {
         let d = UserDefaults.standard
@@ -25,7 +34,10 @@ final class SettingsStore: ObservableObject {
             "duocalc.soundID": "drop",
             "duocalc.haptics": true,
             "duocalc.fontLevel": 2,
-            "duocalc.decimals": 6
+            "duocalc.decimals": 6,
+            "duocalc.funSoundEnabled": false,
+            "duocalc.funSoundMode": FunSoundMode.random.rawValue,
+            "duocalc.funSoundIndex": 1
         ])
         themeID = d.string(forKey: "duocalc.themeID") ?? "midnightGreen"
         let storedSound = d.string(forKey: "duocalc.soundID") ?? "drop"
@@ -33,6 +45,15 @@ final class SettingsStore: ObservableObject {
         hapticsEnabled = d.bool(forKey: "duocalc.haptics")
         fontLevel = min(max(d.integer(forKey: "duocalc.fontLevel"), 0), 4)
         decimals = min(max(d.integer(forKey: "duocalc.decimals"), 0), 8)
+        funSoundEnabled = d.bool(forKey: "duocalc.funSoundEnabled")
+        let storedMode = d.string(forKey: "duocalc.funSoundMode") ?? FunSoundMode.random.rawValue
+        funSoundMode = FunSoundMode(rawValue: storedMode)?.rawValue ?? FunSoundMode.random.rawValue
+        let storedIndex = d.integer(forKey: "duocalc.funSoundIndex")
+        funSoundIndex = FunSound.sound(id: storedIndex)?.id ?? 1
+    }
+
+    var funSoundModeValue: FunSoundMode {
+        FunSoundMode(rawValue: funSoundMode) ?? .random
     }
 
     var theme: CalcTheme {
