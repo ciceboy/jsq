@@ -4,6 +4,7 @@ struct VerticalLayoutView: View {
     let unfolded: Bool
     let halfFold: Bool
     let isDuo: Bool
+    var topSafeArea: CGFloat = 0
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var model: CalculatorModel
     @State private var keypadHidden = false
@@ -57,7 +58,7 @@ struct VerticalLayoutView: View {
                     }
                     .padding(.leading, 16)
                     .padding(.trailing, 16)
-                    .padding(.top, 14)
+                    .padding(.top, max(14, (isDuo ? 0 : topSafeArea) + 4))
                 }
                 .frame(height: topHeight)
                 .frame(maxWidth: .infinity)

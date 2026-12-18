@@ -9,14 +9,18 @@ struct RootView: View {
     @State private var isDuo = false
 
     var body: some View {
-        GeometryReader { geo in
-            let unfolded = (hSize == .regular && vSize == .regular)
-            VerticalLayoutView(unfolded: unfolded, halfFold: halfFold, isDuo: isDuo)
-                .frame(width: geo.size.width, height: geo.size.height)
-            .background(settings.theme.background.ignoresSafeArea())
-            .modifier(HingeWatcher(halfFold: $halfFold, isDuo: $isDuo))
+        // 外层 GeometryReader 读取真实安全区（状态栏/灵动岛），内层全屏铺开
+        GeometryReader { outer in
+            let topSafe = outer.safeAreaInsets.top
+            GeometryReader { geo in
+                let unfolded = (hSize == .regular && vSize == .regular)
+                VerticalLayoutView(unfolded: unfolded, halfFold: halfFold, isDuo: isDuo, topSafeArea: topSafe)
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .background(settings.theme.background.ignoresSafeArea())
+                    .modifier(HingeWatcher(halfFold: $halfFold, isDuo: $isDuo))
+            }
+            .ignoresSafeArea()
         }
-        .ignoresSafeArea()
         .fullScreenCover(isPresented: $model.showingSettings) {
             SettingsView()
         }
