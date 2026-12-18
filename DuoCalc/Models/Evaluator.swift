@@ -1,5 +1,10 @@
 import Foundation
 
+extension Character {
+    /// 只认 ASCII 数字 0–9；Swift 的 isNumber 会把 ² ³ ¹ 也算作数字
+    var isASCIIDigit: Bool { self >= "0" && self <= "9" }
+}
+
 enum EvalError: Error {
     case syntax
     case math
@@ -53,12 +58,12 @@ enum Evaluator {
                 continue
             }
 
-            if c.isNumber || c == "." {
+            if c.isASCIIDigit || c == "." {
                 var s = ""
                 var seenDot = false
                 while i < chars.count {
                     let ch = chars[i]
-                    if ch.isNumber {
+                    if ch.isASCIIDigit {
                         s.append(ch)
                         i += 1
                     } else if ch == "." {
@@ -74,7 +79,7 @@ enum Evaluator {
                             j += 1
                         }
                         var digits = 0
-                        while j < chars.count, chars[j].isNumber {
+                        while j < chars.count, chars[j].isASCIIDigit {
                             j += 1
                             digits += 1
                         }
@@ -161,6 +166,30 @@ enum Evaluator {
                     return nil
                 }
             }
+        }
+        return insertImplicitMultiplication(out)
+    }
+
+    /// 相邻的两个值（数字/常量/括号/函数）之间自动补乘号，例如 2π、0π、π2、2sin(30)
+    private static func insertImplicitMultiplication(_ tokens: [Tok]) -> [Tok] {
+        func endsValue(_ t: Tok) -> Bool {
+            switch t {
+            case .num, .const, .rparen, .post, .postInv: return true
+            default: return false
+            }
+        }
+        func startsValue(_ t: Tok) -> Bool {
+            switch t {
+            case .num, .const, .lparen, .fn: return true
+            default: return false
+            }
+        }
+        var out: [Tok] = []
+        for t in tokens {
+            if let prev = out.last, endsValue(prev), startsValue(t) {
+                out.append(.op("×"))
+            }
+            out.append(t)
         }
         return out
     }

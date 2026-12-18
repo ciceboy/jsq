@@ -22,8 +22,10 @@ struct VerticalLayoutView: View {
             let baseRatio: CGFloat = halfFold ? 0.50 : 0.56
             let topHeight = keypadHidden ? height : height * (1.0 - baseRatio)
             let displayScale = ui * (landscape ? 0.85 : 1.0)
-            // 折叠屏 Duo 右上角有摄像头/时间/网络，历史要避开；普通 iPhone 不需要
-            let statusInset: CGFloat = isDuo ? max(92.0, width * 0.15) : 0
+            // 折叠屏 Duo 右上角有摄像头/时间/网络，历史要避开；普通 iPhone 不需要。
+            // 展开竖屏时状态栏仍在顶部，额外留顶部空间并加大右侧避让。
+            let statusInset: CGFloat = isDuo ? max(120.0, min(width * 0.17, 180.0)) : 0
+            let topInset: CGFloat = (isDuo && unfolded && !landscape) ? max(48.0, height * 0.05) : 0
             let theme = settings.theme
 
             VStack(spacing: 0) {
@@ -34,7 +36,7 @@ struct VerticalLayoutView: View {
                         HistoryListView(scale: ui, trailingInset: statusInset)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                             .padding(.leading, 48 * ui)
-                            .padding(.top, 4)
+                            .padding(.top, 4 + topInset)
 
                         DisplayView(scale: displayScale)
                             .padding(.leading, 56)

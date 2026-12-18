@@ -6,7 +6,7 @@ final class CalculatorModel: ObservableObject {
 
     @Published var mode: CalcMode = .basic
     @Published var secondActive = false
-    @Published var radians = true
+    @Published var radians = false
     @Published var expressionText: String = ""
     @Published var displayText: String = "0"
     @Published var history: [HistoryEntry] = []
@@ -146,6 +146,8 @@ final class CalculatorModel: ObservableObject {
     private func inputOperator(_ op: String) {
         if errorState { return }
         if justEvaluated { justEvaluated = false }
+        // 函数键自动带出的右括号：按运算符时先把函数括号闭合，再输入运算符
+        closeTrailingFunctionParens()
         if expr.isEmpty || expr == "−" {
             if op == "−" && expr.isEmpty {
                 expr = "−"
@@ -163,7 +165,7 @@ final class CalculatorModel: ObservableObject {
         if errorState { clearEntry() }
         if justEvaluated { justEvaluated = false }
         if expr.isEmpty || expr == "−" { expr += "0" }
-        expr += text
+        expr = parenthesizedIfNegative(expr) + text
     }
 
     private func inputParen(_ paren: String) {
@@ -193,18 +195,31 @@ final class CalculatorModel: ObservableObject {
     private func insertFunction(_ text: String) {
         if errorState { clearEntry() }
 
-        if text == "^" || text == "E" || text == "ʸ√" {
+        if text == "^" || text == "ʸ√" {
             if justEvaluated { justEvaluated = false }
             if expr.isEmpty || expr == "−" { expr += "0" }
             expr += text
             return
         }
 
+        if text == "E" {
+            if justEvaluated { justEvaluated = false }
+            // EE 前面不是数字时补 1，避免出现 2+E3 这类非法写法
+            if expr.isEmpty || !(expr.last?.isASCIIDigit ?? false) {
+                expr += "1"
+            }
+            expr += "E"
+            return
+        }
+
+        let isConstant = (text == "π" || text == "e")
         let opensBlock = text.hasSuffix("(") || text == "e^" || text == "10^"
 
         if justEvaluated {
             if opensBlock && !expr.isEmpty {
                 expr = wrapped(text, operand: expr)
+            } else if !opensBlock && !isConstant {
+                expr = parenthesizedIfNegative(expr) + text
             } else {
                 expr += text
             }
@@ -218,9 +233,31 @@ final class CalculatorModel: ObservableObject {
             } else {
                 expr += text
             }
+        } else if isConstant {
+            // 常量不补 0，单独按 π 显示 π，与前面数字相邻时由求值器按隐式乘法处理
+            expr += text
         } else {
             if expr.isEmpty || expr == "−" { expr += "0" }
-            expr += text
+            expr = parenthesizedIfNegative(expr) + text
+        }
+    }
+
+    /// 闭合末尾未闭合的函数括号（如 sin(90 → sin(90)），手动输入的普通括号保持打开
+    private func closeTrailingFunctionParens() {
+        var stack: [Bool] = []
+        var prev: Character? = nil
+        for ch in expr {
+            if ch == "(" {
+                let isFn = prev.map { $0.isLetter || $0 == "√" || $0 == "∛" } ?? false
+                stack.append(isFn)
+            } else if ch == ")" {
+                if !stack.isEmpty { stack.removeLast() }
+            }
+            if ch != " " { prev = ch }
+        }
+        while let top = stack.last, top, endsWithOperand(expr) {
+            expr += ")"
+            stack.removeLast()
         }
     }
 
@@ -249,25 +286,74 @@ final class CalculatorModel: ObservableObject {
             return
         }
         var chars = Array(expr)
-        var idx = chars.count - 1
-        while idx >= 0, chars[idx].isNumber || chars[idx] == "." || chars[idx] == "E" {
-            idx -= 1
-        }
-        // idx 指向数字段之前的字符（如果不是 − 则为运算符或括号）
-        if idx >= 0, chars[idx] == "−" {
-            let prev: Character? = idx > 0 ? chars[idx - 1] : nil
+        let start = trailingOperandStart(chars)
+        // 末尾是运算符时不做处理
+        if start >= chars.count { return }
+        if start > 0, chars[start - 1] == "−" {
+            let prev: Character? = start > 1 ? chars[start - 2] : nil
             if prev == nil || "+−×÷^(".contains(prev!) {
-                chars.remove(at: idx)
+                chars.remove(at: start - 1)
                 expr = String(chars)
                 return
             }
         }
-        // idx 指向的是数字段前一个字符，插入位置为 idx + 1
-        let insertAt = idx + 1
-        if insertAt <= chars.count {
-            chars.insert("−", at: insertAt)
-        }
+        chars.insert("−", at: start)
         expr = String(chars)
+    }
+
+    /// 找到末尾操作数的起始位置（支持数字、括号、函数、π/e、后缀 ²³!%⁻¹）
+    private func trailingOperandStart(_ chars: [Character]) -> Int {
+        var idx = chars.count - 1
+        var depth = 0
+        var counting = false
+        let postfixSet: [Character] = ["²", "³", "!", "%", "¹", "⁻", "π", "e", "√", "∛", "ʸ"]
+        while idx >= 0 {
+            let ch = chars[idx]
+            if ch == ")" {
+                depth += 1
+                idx -= 1
+                counting = true
+                continue
+            }
+            if ch == "(" {
+                if depth == 0 { break }
+                depth -= 1
+                idx -= 1
+                counting = true
+                continue
+            }
+            if depth > 0 {
+                idx -= 1
+                continue
+            }
+            if ch.isASCIIDigit || ch == "." || ch == "E" {
+                idx -= 1
+                counting = true
+                continue
+            }
+            if postfixSet.contains(ch) {
+                idx -= 1
+                counting = true
+                continue
+            }
+            if ch.isLetter && counting {
+                idx -= 1
+                continue
+            }
+            break
+        }
+        return idx + 1
+    }
+
+    /// 单独的负数（如 −5、-5）加括号，避免 −5² 被算成 −25
+    private func parenthesizedIfNegative(_ s: String) -> String {
+        guard s.hasPrefix("−") || s.hasPrefix("-") else { return s }
+        let rest = String(s.dropFirst())
+        guard !rest.isEmpty else { return s }
+        let t = rest.replacingOccurrences(of: "−", with: "-")
+        let allowed = CharacterSet(charactersIn: "0123456789.E-+")
+        guard t.rangeOfCharacter(from: allowed.inverted) == nil, Double(t) != nil else { return s }
+        return "(\(s))"
     }
 
     private func backspace() {
@@ -312,13 +398,13 @@ final class CalculatorModel: ObservableObject {
             return
         }
         let result = format(value)
-        let entry = HistoryEntry(expression: raw, result: result)
+        let entry = HistoryEntry(expression: balanced, result: result)
         history.append(entry)
         if history.count > 500 {
             history.removeFirst(history.count - 500)
         }
         saveHistory()
-        evaluatedExpression = raw
+        evaluatedExpression = balanced
         expr = result
         justEvaluated = true
     }
@@ -349,22 +435,22 @@ final class CalculatorModel: ObservableObject {
             displayText = expr.replacingOccurrences(of: "−", with: "-")
             return
         }
-        // 输入过程中不结算：大字直接显示正在输入的完整算式
+        // 输入过程中不结算：大字直接显示正在输入的完整算式，未闭合括号自动补齐显示
         expressionText = ""
-        displayText = expr
+        displayText = balanceParens(expr)
     }
 
     // MARK: - Helpers
 
     private func endsWithOperand(_ s: String) -> Bool {
         guard let last = s.last else { return false }
-        return last.isNumber || last == ")" || last == "π" || last == "e" || last == "!" || last == "²" || last == "³" || last == "%" || last == "¹"
+        return last.isASCIIDigit || ".)πe!²³%¹".contains(last)
     }
 
     private func trailingNumberSuffix(of s: String) -> String {
         var result = ""
         for ch in s.reversed() {
-            if ch.isNumber || ch == "." || ch == "E" {
+            if ch.isASCIIDigit || ch == "." || ch == "E" {
                 result.insert(ch, at: result.startIndex)
             } else {
                 break
