@@ -8,14 +8,7 @@ struct DisplayView: View {
     private var theme: CalcTheme { settings.theme }
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: 3) {
-            if !model.expressionText.isEmpty && model.expressionText != model.displayText {
-                Text(model.expressionText)
-                    .font(.system(size: 15 * scale * settings.fontScale, weight: .regular))
-                    .foregroundColor(theme.historyText)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-            }
+        VStack(alignment: .trailing, spacing: 0) {
             Text(model.displayText)
                 .font(.system(size: 48 * scale * settings.fontScale, weight: .regular))
                 .foregroundColor(theme.displayText)

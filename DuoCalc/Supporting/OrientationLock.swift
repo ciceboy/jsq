@@ -8,10 +8,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 }
 
 /// 控制折叠态与展开态允许的屏幕方向：折叠时只允许竖屏，展开后允许旋转。
+/// 默认不锁定，普通 iPhone 可自由横竖屏；只有收到 Duo 合上（closed）的铰链状态时才锁竖屏。
 final class OrientationLock {
     static let shared = OrientationLock()
 
-    private var folded = true
+    private var folded = false
 
     var mask: UIInterfaceOrientationMask {
         folded ? .portrait : .allButUpsideDown

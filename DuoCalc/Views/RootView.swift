@@ -6,14 +6,15 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var hSize
     @Environment(\.verticalSizeClass) private var vSize
     @State private var halfFold = false
+    @State private var isDuo = false
 
     var body: some View {
         GeometryReader { geo in
             let unfolded = (hSize == .regular && vSize == .regular)
-            VerticalLayoutView(unfolded: unfolded, halfFold: halfFold)
+            VerticalLayoutView(unfolded: unfolded, halfFold: halfFold, isDuo: isDuo)
                 .frame(width: geo.size.width, height: geo.size.height)
             .background(settings.theme.background.ignoresSafeArea())
-            .modifier(HingeWatcher(halfFold: $halfFold))
+            .modifier(HingeWatcher(halfFold: $halfFold, isDuo: $isDuo))
         }
         .ignoresSafeArea()
         .fullScreenCover(isPresented: $model.showingSettings) {
@@ -48,11 +49,16 @@ struct RootView: View {
 
 struct HingeWatcher: ViewModifier {
     @Binding var halfFold: Bool
+    @Binding var isDuo: Bool
 
     @ViewBuilder
     func body(content: Content) -> some View {
         if #available(iOS 27.1, *) {
             content.onHingeChange { _, new in
+                // 带铰链上下文即折叠屏设备（Duo）；普通 iPhone 的 hinge 为 nil
+                if new.hinge != nil && !isDuo {
+                    isDuo = true
+                }
                 let status = new.hinge?.status
                 // 折叠合上（只用外屏）时锁定竖屏，展开后恢复旋转
                 OrientationLock.shared.setFolded(status == .closed)

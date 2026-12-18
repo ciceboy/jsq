@@ -299,8 +299,13 @@ final class CalculatorModel: ObservableObject {
             return
         }
         if justEvaluated { return }
-        let raw = expr.trimmingCharacters(in: .whitespaces)
+        var raw = expr.trimmingCharacters(in: .whitespaces)
         if raw.isEmpty { return }
+        // 末尾还是运算符（如 5+、1+2×）时按 =：删掉最后一个符号再计算，不报错
+        while raw.count > 1, let last = raw.last, "+−×÷^".contains(last) {
+            raw.removeLast()
+        }
+        if raw == "−" { raw = "0" }
         let balanced = balanceParens(raw)
         guard let value = Evaluator.evaluate(balanced, radians: radians), value.isFinite else {
             errorState = true

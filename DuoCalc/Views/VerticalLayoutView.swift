@@ -3,6 +3,7 @@ import SwiftUI
 struct VerticalLayoutView: View {
     let unfolded: Bool
     let halfFold: Bool
+    let isDuo: Bool
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var model: CalculatorModel
     @State private var keypadHidden = false
@@ -21,9 +22,8 @@ struct VerticalLayoutView: View {
             let baseRatio: CGFloat = halfFold ? 0.50 : 0.56
             let topHeight = keypadHidden ? height : height * (1.0 - baseRatio)
             let displayScale = ui * (landscape ? 0.85 : 1.0)
-            // 右上角状态栏（摄像头、时间、网络、电量）占用的宽度，历史与切换按钮都要避开
-            let statusInset = max(92.0, width * 0.15)
-            let showModeSwitch = unfolded && !halfFold && landscape
+            // 折叠屏 Duo 右上角有摄像头/时间/网络，历史要避开；普通 iPhone 不需要
+            let statusInset: CGFloat = isDuo ? max(92.0, width * 0.15) : 0
             let theme = settings.theme
 
             VStack(spacing: 0) {
@@ -39,8 +39,8 @@ struct VerticalLayoutView: View {
                         // 历史记录从更靠上的位置开始，最新一条在最下方
                         HistoryListView(scale: ui, trailingInset: statusInset)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                            .padding(.leading, showModeSwitch ? 0 : 48 * ui)
-                            .padding(.top, showModeSwitch ? 46 * ui * 0.9 : 4)
+                            .padding(.leading, 48 * ui)
+                            .padding(.top, 4)
 
                         DisplayView(scale: displayScale)
                             .padding(.leading, 56)
@@ -53,16 +53,13 @@ struct VerticalLayoutView: View {
                             }
                     }
 
-                    // 顶栏按钮浮在最上层：左齿轮、右模式切换
+                    // 顶栏按钮浮在最上层：左上角齿轮（模式随横竖屏自动切换，不再有模式按钮）
                     HStack {
                         GearButton(scale: ui * (landscape ? 0.9 : 1.0))
                         Spacer()
-                        if showModeSwitch {
-                            ModeSwitchButton(scale: ui * (landscape ? 0.9 : 1.0))
-                        }
                     }
                     .padding(.leading, 16)
-                    .padding(.trailing, showModeSwitch ? statusInset : 16)
+                    .padding(.trailing, 16)
                     .padding(.top, 4)
                 }
                 .frame(height: topHeight)
@@ -100,7 +97,8 @@ struct VerticalLayoutView: View {
 
     @ViewBuilder
     private func keypad(landscape: Bool) -> some View {
-        if unfolded && !halfFold && landscape && model.mode == .scientific {
+        // 自动切换：横屏科学计算器，竖屏普通计算器
+        if landscape {
             ScientificKeypadView()
                 .padding(.horizontal, 8)
                 .padding(.bottom, 8)
