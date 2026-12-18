@@ -59,6 +59,18 @@ struct CalcTheme: Identifiable, Equatable {
         return AnyShapeStyle(background)
     }
 
+    /// 可作为视图背景使用（支持 ignoresSafeArea）
+    @ViewBuilder
+    var backgroundView: some View {
+        if let end = backgroundEnd {
+            LinearGradient(colors: [background, end],
+                           startPoint: .topLeading,
+                           endPoint: .bottomTrailing)
+        } else {
+            background
+        }
+    }
+
     static let all: [CalcTheme] = [
         CalcTheme(id: "aurora", name: "极光", isLight: false,
                   background: "#0C1824", digitKey: "#17293B", accentKey: "#2FD6B5", functionKey: "#1D3850",

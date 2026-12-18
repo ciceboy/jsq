@@ -163,7 +163,7 @@ struct SettingsView: View {
                 .padding(.top, 12)
                 .padding(.bottom, 30)
             }
-            .background(theme.backgroundStyle.ignoresSafeArea())
+            .background(theme.backgroundView.ignoresSafeArea())
             .navigationTitle("设置")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(theme.background, for: .navigationBar)
@@ -288,7 +288,7 @@ struct SoundPickerView: View {
             .padding(.top, 12)
             .padding(.bottom, 30)
         }
-        .background(theme.backgroundStyle.ignoresSafeArea())
+        .background(theme.backgroundView.ignoresSafeArea())
         .navigationTitle("音效")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(theme.background, for: .navigationBar)
@@ -354,7 +354,7 @@ struct ThemePickerView: View {
             .padding(.top, 12)
             .padding(.bottom, 30)
         }
-        .background(theme.backgroundStyle.ignoresSafeArea())
+        .background(theme.backgroundView.ignoresSafeArea())
         .navigationTitle("主题")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(theme.background, for: .navigationBar)
@@ -449,7 +449,7 @@ struct DecimalPickerView: View {
             .padding(.top, 12)
             .padding(.bottom, 30)
         }
-        .background(theme.backgroundStyle.ignoresSafeArea())
+        .background(theme.backgroundView.ignoresSafeArea())
         .navigationTitle("小数位数")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(theme.background, for: .navigationBar)
