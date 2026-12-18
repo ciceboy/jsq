@@ -9,15 +9,9 @@ struct RootView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let isLandscapeWide = (hSize == .regular && vSize == .regular && geo.size.width > geo.size.height)
-            Group {
-                if isLandscapeWide {
-                    LandscapeLayoutView()
-                } else {
-                    VerticalLayoutView(halfFold: halfFold)
-                }
-            }
-            .frame(width: geo.size.width, height: geo.size.height)
+            let unfolded = (hSize == .regular && vSize == .regular)
+            VerticalLayoutView(unfolded: unfolded, halfFold: halfFold)
+                .frame(width: geo.size.width, height: geo.size.height)
             .background(settings.theme.background.ignoresSafeArea())
             .modifier(HingeWatcher(halfFold: $halfFold))
         }
@@ -59,7 +53,10 @@ struct HingeWatcher: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 27.1, *) {
             content.onHingeChange { _, new in
-                let isHalf = new.hinge?.status == .partiallyOpen
+                let status = new.hinge?.status
+                // 折叠合上（只用外屏）时锁定竖屏，展开后恢复旋转
+                OrientationLock.shared.setFolded(status == .closed)
+                let isHalf = status == .partiallyOpen
                 if halfFold != isHalf {
                     withAnimation(.easeInOut(duration: 0.25)) {
                         halfFold = isHalf

@@ -1,9 +1,11 @@
 import SwiftUI
 
 struct VerticalLayoutView: View {
+    let unfolded: Bool
     let halfFold: Bool
     @EnvironmentObject private var settings: SettingsStore
     @EnvironmentObject private var model: CalculatorModel
+    @State private var keypadHidden = false
 
     var body: some View {
         GeometryReader { geo in
@@ -11,14 +13,17 @@ struct VerticalLayoutView: View {
             let height = geo.size.height
             let landscape = width > height
 
-            // 竖屏按宽度放大；横屏折叠时高度很矮，改为同时受高度约束，避免整体过大
+            // 竖屏按尺寸温和放大；横屏受高度约束，避免整体过大
             let ui: CGFloat = landscape
                 ? min(max(min(width / 852.0, height / 393.0), 0.85), 1.2)
-                : min(max(width / 393.0, 1.0), 1.75)
+                : min(max(min(width / 430.0, height / 760.0), 1.0), 1.45)
 
-            // 横屏时键盘只占一半，把上部显示区留出来放历史与结果
-            let keyRatio: CGFloat = landscape ? 0.50 : (halfFold ? 0.50 : 0.56)
-            let displayScale = ui * (landscape ? 0.72 : 1.0)
+            let baseRatio: CGFloat = halfFold ? 0.50 : 0.56
+            let topHeight = keypadHidden ? height : height * (1.0 - baseRatio)
+            let displayScale = ui * (landscape ? 0.85 : 1.0)
+            // 右上角状态栏（摄像头、时间、网络、电量）占用的宽度，历史与切换按钮都要避开
+            let statusInset = max(92.0, width * 0.15)
+            let showModeSwitch = unfolded && !halfFold && landscape
             let theme = settings.theme
 
             VStack(spacing: 0) {
@@ -26,33 +31,53 @@ struct VerticalLayoutView: View {
                     HStack {
                         GearButton(scale: ui * (landscape ? 0.9 : 1.0))
                         Spacer()
+                        if showModeSwitch {
+                            ModeSwitchButton(scale: ui * (landscape ? 0.9 : 1.0))
+                        }
                     }
-                    .padding(.leading, (landscape ? 16 : 14) * ui)
-                    .padding(.trailing, (landscape ? 16 : 14) * ui)
-                    .padding(.top, landscape ? 20 : 10 * ui)
-                    .padding(.bottom, landscape ? 2 : 4 * ui)
+                    .padding(.leading, 16)
+                    .padding(.trailing, showModeSwitch ? statusInset : 16)
+                    .padding(.top, 14)
+                    .padding(.bottom, 4)
 
-                    // 历史列表独占剩余空间，底部不再与结果重叠
-                    HistoryListView(scale: ui,
-                                    compact: landscape,
-                                    trailingInset: landscape ? 62 * ui : 0)
+                    // 历史记录放在右上方，上下滚动；右侧留出状态栏的安全距离
+                    HistoryListView(scale: ui, trailingInset: statusInset)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 
                     DisplayView(scale: displayScale)
-                        .padding(.horizontal, (landscape ? 16 : 20) * ui)
-                        .padding(.top, landscape ? 2 : 4 * ui)
-                        .padding(.bottom, landscape ? 8 : 12 * ui)
+                        .padding(.leading, 56)
+                        .padding(.trailing, 18)
+                        .padding(.top, 2)
+                        .padding(.bottom, 10)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(height: topHeight)
+                .frame(maxWidth: .infinity)
                 .background(theme.background)
+                .overlay(alignment: .bottomLeading) {
+                    Button {
+                        keypadHidden.toggle()
+                    } label: {
+                        Image(systemName: keypadHidden ? "chevron.up" : "chevron.down")
+                            .font(.system(size: 15 * ui, weight: .semibold))
+                            .foregroundColor(theme.historyText)
+                            .frame(width: 40 * ui, height: 40 * ui)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.leading, 8)
+                    .padding(.bottom, 4)
+                }
                 .contentShape(Rectangle())
                 .onTapGesture {
                     model.showDisplayMenu = true
                 }
 
-                BasicKeypadView()
-                    .frame(height: height * keyRatio)
+                if !keypadHidden {
+                    keypad(landscape: landscape)
+                        .frame(height: height * baseRatio)
+                }
             }
+            .animation(.easeInOut(duration: 0.22), value: keypadHidden)
         }
         .confirmationDialog("",
                             isPresented: $model.showDisplayMenu,
@@ -60,6 +85,18 @@ struct VerticalLayoutView: View {
             Button("求和") { model.sumAll() }
             Button("清空", role: .destructive) { model.requestClear() }
             Button("取消", role: .cancel) {}
+        }
+    }
+
+    @ViewBuilder
+    private func keypad(landscape: Bool) -> some View {
+        if unfolded && !halfFold && landscape && model.mode == .scientific {
+            ScientificKeypadView()
+                .padding(.horizontal, 8)
+                .padding(.bottom, 8)
+                .padding(.top, 4)
+        } else {
+            BasicKeypadView()
         }
     }
 }

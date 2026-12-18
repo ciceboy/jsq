@@ -27,7 +27,6 @@ final class CalculatorModel: ObservableObject {
     private var noteTargetID: UUID?
     private let historyKey = "duocalc.history.v1"
 
-    private let digitNames = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"]
 
     init(settings: SettingsStore) {
         self.settings = settings
@@ -407,48 +406,16 @@ final class CalculatorModel: ObservableObject {
     private func giveFeedback(for key: CalcKey) {
         let isDigit: Bool
         var style: UIImpactFeedbackGenerator.FeedbackStyle = .light
-        var cue: VoiceCue?
 
         switch key {
-        case .digit(let d):
+        case .digit, .dot:
             isDigit = true
-            let idx = Int(d) ?? 0
-            cue = VoiceCue(token: d, text: digitNames[min(max(idx, 0), 9)])
-        case .dot:
-            isDigit = true
-            cue = VoiceCue(token: "dot", text: "点")
-        case .add:
+        case .add, .subtract, .multiply, .divide:
             isDigit = false
             style = .medium
-            cue = VoiceCue(token: "add", text: "加")
-        case .subtract:
-            isDigit = false
-            style = .medium
-            cue = VoiceCue(token: "sub", text: "减")
-        case .multiply:
-            isDigit = false
-            style = .medium
-            cue = VoiceCue(token: "mul", text: "乘")
-        case .divide:
-            isDigit = false
-            style = .medium
-            cue = VoiceCue(token: "div", text: "除")
         case .equals:
             isDigit = false
             style = .heavy
-            cue = VoiceCue(token: "eq", text: "等于")
-        case .clear:
-            isDigit = false
-            cue = VoiceCue(token: "clear", text: "清除")
-        case .backspace:
-            isDigit = false
-            cue = VoiceCue(token: "back", text: "退格")
-        case .percent:
-            isDigit = false
-            cue = VoiceCue(token: "pct", text: "百分号")
-        case .sign:
-            isDigit = false
-            cue = VoiceCue(token: "sign", text: "正负")
         default:
             isDigit = false
         }
@@ -456,7 +423,7 @@ final class CalculatorModel: ObservableObject {
         if settings.hapticsEnabled {
             Haptics.impact(style)
         }
-        AudioService.shared.play(packID: settings.soundID, isDigit: isDigit, cue: cue)
+        AudioService.shared.play(packID: settings.soundID, isDigit: isDigit)
     }
 
     // MARK: - Mode & menu actions
@@ -506,7 +473,9 @@ final class CalculatorModel: ObservableObject {
     func clearAll() {
         history.removeAll()
         saveHistory()
-        showToast("已清空全部历史")
+        clearEntry()
+        secondActive = false
+        showToast("已清空全部历史和当前结果")
     }
 
     func promptNote(for entry: HistoryEntry) {

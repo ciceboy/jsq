@@ -198,7 +198,7 @@ struct SoundPickerView: View {
                     Button {
                         settings.soundID = pack.id
                         if pack.id != "off" {
-                            AudioService.shared.play(packID: pack.id, isDigit: true, cue: SoundPreview.digitCue)
+                            AudioService.shared.play(packID: pack.id, isDigit: true)
                         }
                     } label: {
                         PickerRow(title: pack.name,

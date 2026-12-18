@@ -8,16 +8,16 @@ struct DisplayView: View {
     private var theme: CalcTheme { settings.theme }
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: 4) {
+        VStack(alignment: .trailing, spacing: 3) {
             if !model.expressionText.isEmpty && model.expressionText != model.displayText {
                 Text(model.expressionText)
-                    .font(.system(size: 17 * scale * settings.fontScale, weight: .regular))
+                    .font(.system(size: 15 * scale * settings.fontScale, weight: .regular))
                     .foregroundColor(theme.historyText)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
             }
             Text(model.displayText)
-                .font(.system(size: 60 * scale * settings.fontScale, weight: .regular))
+                .font(.system(size: 48 * scale * settings.fontScale, weight: .regular))
                 .foregroundColor(theme.displayText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.35)

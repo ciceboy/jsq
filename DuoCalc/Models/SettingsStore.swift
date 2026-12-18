@@ -28,7 +28,8 @@ final class SettingsStore: ObservableObject {
             "duocalc.decimals": 6
         ])
         themeID = d.string(forKey: "duocalc.themeID") ?? "midnightGreen"
-        soundID = d.string(forKey: "duocalc.soundID") ?? "drop"
+        let storedSound = d.string(forKey: "duocalc.soundID") ?? "drop"
+        soundID = (storedSound == "voice") ? "drop" : storedSound
         hapticsEnabled = d.bool(forKey: "duocalc.haptics")
         fontLevel = min(max(d.integer(forKey: "duocalc.fontLevel"), 0), 4)
         decimals = min(max(d.integer(forKey: "duocalc.decimals"), 0), 8)

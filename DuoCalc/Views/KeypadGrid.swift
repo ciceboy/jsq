@@ -31,7 +31,7 @@ struct CalcKeyButton: View {
     var body: some View {
         Button(action: action) {
             Text(label)
-                .font(.system(size: fontSize, weight: style == .digit ? .regular : .medium))
+                .font(.system(size: fontSize, weight: style == .digit ? .medium : .semibold))
                 .foregroundColor(textColor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.4)

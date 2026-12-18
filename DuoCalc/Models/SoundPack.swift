@@ -1,10 +1,5 @@
 import Foundation
 
-struct VoiceCue {
-    let token: String
-    let text: String
-}
-
 enum SoundPack: String, CaseIterable, Identifiable {
     case drop
     case mechanical
@@ -16,7 +11,6 @@ enum SoundPack: String, CaseIterable, Identifiable {
     case sand
     case pixel
     case pulse
-    case voice
     case off
 
     var id: String { rawValue }
@@ -33,7 +27,6 @@ enum SoundPack: String, CaseIterable, Identifiable {
         case .sand: return "沙沙"
         case .pixel: return "像素"
         case .pulse: return "脉冲"
-        case .voice: return "真人女声"
         case .off: return "关闭"
         }
     }
@@ -50,15 +43,9 @@ enum SoundPack: String, CaseIterable, Identifiable {
         case .sand: return "滤波噪声，纸页感"
         case .pixel: return "两段方波，8-bit"
         case .pulse: return "低通方波，电子感"
-        case .voice: return "系统中文女声朗读按键"
         case .off: return "不播放音效"
         }
     }
 
     static var all: [SoundPack] { SoundPack.allCases }
-}
-
-/// 设置页里的预览与模型共用同一套声音播放逻辑。
-struct SoundPreview {
-    static let digitCue = VoiceCue(token: "5", text: "五")
 }

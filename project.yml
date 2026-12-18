@@ -30,7 +30,7 @@ targets:
     info:
       path: DuoCalc/Info.plist
       properties:
-        CFBundleDisplayName: 双屏计算器
+        CFBundleDisplayName: Wendy 计算器
         UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
