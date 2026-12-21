@@ -6,7 +6,7 @@ struct SnowView: View {
     var flakeCount: Int = 60
 
     var body: some View {
-        TimelineView(.animation) { timeline in
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: false)) { timeline in
             Canvas { context, size in
                 let t = timeline.date.timeIntervalSinceReferenceDate
                 for i in 0..<flakeCount {
