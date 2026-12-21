@@ -66,7 +66,7 @@ struct VerticalLayoutView: View {
                 }
                 .frame(height: topHeight)
                 .frame(maxWidth: .infinity)
-                .background(theme.background)
+                // 不再铺主题底色：让 RootView 的背景图/雪/主题色透上来
                 .overlay(alignment: .bottomLeading) {
                     Button {
                         keypadHidden.toggle()

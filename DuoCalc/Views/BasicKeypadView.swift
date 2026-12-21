@@ -13,7 +13,8 @@ struct BasicKeypadView: View {
                    theme: settings.theme) { key in
             model.press(key)
         }
-        .background(settings.theme.separator)
+        // 图片背景主题（如圣诞雪夜）让背景图从按键间隙透出；纯色主题保留分隔色
+        .background(settings.theme.backgroundImage == nil ? settings.theme.separator : Color.clear)
     }
 
     private var keys: [GridKey] {
