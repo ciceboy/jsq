@@ -45,6 +45,28 @@ final class EvaluatorTests: XCTestCase {
         XCTAssertNil(eval("⟨9⟩×3", variables: ["⟨1⟩": third]))
     }
 
+    func testYRootOperandOrder() {
+        // ʸ√x：前数是根指数，后数是被开方数
+        XCTAssertEqual(eval("3ʸ√27") ?? 0, 3, accuracy: 1e-12)
+        XCTAssertEqual(eval("2ʸ√16") ?? 0, 4, accuracy: 1e-12)
+        XCTAssertNil(eval("0ʸ√16"))
+    }
+
+    func testNegativeOddRoots() {
+        XCTAssertEqual(eval("3ʸ√(−8)") ?? 0, -2, accuracy: 1e-12)
+        XCTAssertEqual(eval("(−8)^(1÷3)") ?? 0, -2, accuracy: 1e-12)
+        XCTAssertEqual(eval("(−8)^(2÷3)") ?? 0, 4, accuracy: 1e-12)
+        XCTAssertNil(eval("(−4)^(1÷2)"))
+    }
+
+    func testTanUndefinedAtRightAngles() {
+        XCTAssertNil(eval("tan(90)"))
+        XCTAssertNil(eval("tan(270)"))
+        XCTAssertNil(eval("tan(−90)"))
+        XCTAssertNil(eval("tan(π÷2)", radians: true))
+        XCTAssertEqual(eval("tan(45)") ?? 0, 1, accuracy: 1e-12)
+    }
+
     func testErrorsReturnNil() {
         XCTAssertNil(eval("1÷0"))
         XCTAssertNil(eval("√(−1)"))

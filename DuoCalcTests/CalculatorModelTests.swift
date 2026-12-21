@@ -91,6 +91,43 @@ final class CalculatorModelTests: XCTestCase {
         XCTAssertEqual(entries.first?.result, "0.333333")
     }
 
+    /// 函数括号里可以输入复合算式：sin(30+60) 应为 1，而不是 sin(30)+60。
+    func testCompoundFunctionArgument() {
+        press([.insert("sin("), .digit("3"), .digit("0"), .add,
+               .digit("6"), .digit("0"), .equals])
+        XCTAssertEqual(model.displayText, "1")
+    }
+
+    func testCompoundRadicand() {
+        press([.insert("√("), .digit("9"), .add, .digit("1"), .digit("6"), .equals])
+        XCTAssertEqual(model.displayText, "5")
+    }
+
+    /// eˣ 后输入的整个指数都属于幂：e^(2+3)，不是 e^2+3。
+    func testExponentialKeyOpensParenthesizedExponent() {
+        press([.insert("e^"), .digit("2"), .add, .digit("3"), .equals])
+        XCTAssertEqual(model.history.last?.value ?? 0,
+                       pow(2.718281828459045, 5), accuracy: 1e-9)
+    }
+
+    /// × ÷ ^ 后按 − 输入负数：2×−3 = −6，2^−2 = 0.25。
+    func testNegativeOperandAfterMultiplyAndPower() {
+        press([.digit("2"), .multiply, .subtract, .digit("3"), .equals])
+        XCTAssertEqual(model.displayText, "-6")
+        press([.clear, .digit("2"), .insert("^"), .subtract, .digit("2"), .equals])
+        XCTAssertEqual(model.displayText, "0.25")
+    }
+
+    /// EE 不能重复添加，指数里也不能再按小数点。
+    func testRepeatedEEAndDotInExponentIgnored() {
+        press([.digit("1"), .insert("E"), .insert("E"), .digit("2"),
+               .insert("E"), .equals])
+        XCTAssertEqual(model.displayText, "100")
+        press([.clear, .digit("1"), .insert("E"), .subtract, .digit("3"),
+               .dot, .equals])
+        XCTAssertEqual(model.history.last?.value ?? 0, 0.001, accuracy: 1e-15)
+    }
+
     func testHistoryStoresRawValue() {
         press([.digit("1"), .divide, .digit("3"), .equals])
         XCTAssertEqual(model.history.last?.result, "0.333333")

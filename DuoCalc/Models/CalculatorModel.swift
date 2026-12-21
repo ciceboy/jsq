@@ -140,7 +140,7 @@ final class CalculatorModel: ObservableObject {
             errorState = false
             justEvaluated = false
         }
-        let suffix = trailingNumberSuffix(of: expr)
+        let suffix = trailingNumberSegment(of: expr)
         if suffix.contains(".") || suffix.contains("E") { return }
         if suffix.isEmpty {
             expr += "0."
@@ -152,8 +152,14 @@ final class CalculatorModel: ObservableObject {
     private func inputOperator(_ op: String) {
         if errorState { return }
         if justEvaluated { justEvaluated = false }
-        // 函数键自动带出的右括号：按运算符时先把函数括号闭合，再输入运算符
-        closeTrailingFunctionParens()
+        // × ÷ ^ ʸ√ ( 后面按 − 是输入负数（如 2×−3），不是替换运算符。
+        // 函数括号不自动闭合：sin(30+60) 里的 + 属于函数参数，
+        // 显示层会补出右括号让作用范围可见，按 = 时统一补齐。
+        if op == "−", let last = expr.last,
+           "×÷^(".contains(last) || expr.hasSuffix("ʸ√") {
+            expr += "−"
+            return
+        }
         if expr.isEmpty || expr == "−" {
             if op == "−" && expr.isEmpty {
                 expr = "−"
@@ -210,6 +216,8 @@ final class CalculatorModel: ObservableObject {
 
         if text == "E" {
             if justEvaluated { justEvaluated = false }
+            // 当前数字已经带 E 时不再重复添加，避免 1E2E3 这类非法写法
+            if trailingNumberSegment(of: expr).contains("E") { return }
             // EE 前面不是数字时补 1，避免出现 2+E3 这类非法写法
             if expr.isEmpty || !(expr.last?.isASCIIDigit ?? false) {
                 expr += "1"
@@ -236,6 +244,9 @@ final class CalculatorModel: ObservableObject {
         if opensBlock {
             if endsWithOperand(expr) {
                 expr = wrapped(text, operand: expr)
+            } else if text == "e^" || text == "10^" {
+                // 带括号打开指数：e^(2+3) 而不是 e^2+3
+                expr += text + "("
             } else {
                 expr += text
             }
@@ -245,25 +256,6 @@ final class CalculatorModel: ObservableObject {
         } else {
             if expr.isEmpty || expr == "−" { expr += "0" }
             expr = parenthesizedIfNegative(expr) + text
-        }
-    }
-
-    /// 闭合末尾未闭合的函数括号（如 sin(90 → sin(90)），手动输入的普通括号保持打开
-    private func closeTrailingFunctionParens() {
-        var stack: [Bool] = []
-        var prev: Character? = nil
-        for ch in expr {
-            if ch == "(" {
-                let isFn = prev.map { $0.isLetter || $0 == "√" || $0 == "∛" } ?? false
-                stack.append(isFn)
-            } else if ch == ")" {
-                if !stack.isEmpty { stack.removeLast() }
-            }
-            if ch != " " { prev = ch }
-        }
-        while let top = stack.last, top, endsWithOperand(expr) {
-            expr += ")"
-            stack.removeLast()
         }
     }
 
@@ -389,7 +381,7 @@ final class CalculatorModel: ObservableObject {
             "asin(", "acos(", "atan(",
             "sin(", "cos(", "tan(",
             "log(", "ln(", "√(", "∛(",
-            "⁻¹", "ʸ√", "e^", "10^"
+            "⁻¹", "ʸ√", "e^(", "10^(", "e^", "10^"
         ]
         for s in suffixes {
             if expr.hasSuffix(s) {
@@ -475,11 +467,19 @@ final class CalculatorModel: ObservableObject {
         return last.isASCIIDigit || ".)πe!²³%¹⟩".contains(last)
     }
 
-    private func trailingNumberSuffix(of s: String) -> String {
+    /// 末尾正在输入的数字片段，包含 EE 记数的指数符号，如 "1E−3" 整体。
+    private func trailingNumberSegment(of s: String) -> String {
+        let chars = Array(s)
+        var idx = chars.count - 1
         var result = ""
-        for ch in s.reversed() {
+        while idx >= 0 {
+            let ch = chars[idx]
             if ch.isASCIIDigit || ch == "." || ch == "E" {
                 result.insert(ch, at: result.startIndex)
+                idx -= 1
+            } else if (ch == "−" || ch == "-"), idx > 0, chars[idx - 1] == "E" {
+                result.insert(ch, at: result.startIndex)
+                idx -= 1
             } else {
                 break
             }
@@ -507,15 +507,19 @@ final class CalculatorModel: ObservableObject {
     /// 仅用于显示：只补齐函数键产生的未闭合括号，手动按的 ( 保持原样
     private func balanceFunctionParens(_ s: String) -> String {
         var stack: [Bool] = []
-        var prev: Character? = nil
-        for ch in s {
+        let chars = Array(s)
+        for (index, ch) in chars.enumerated() {
             if ch == "(" {
-                let isFn = prev.map { $0.isLetter || $0 == "√" || $0 == "∛" } ?? false
+                let prev: Character? = index > 0 ? chars[index - 1] : nil
+                let prevPrev: Character? = index > 1 ? chars[index - 2] : nil
+                // e^( / 10^( 的括号也算函数键产生的
+                let isExponent = prev == "^" && (prevPrev == "e" || prevPrev == "0")
+                let isFn = isExponent
+                    || (prev.map { $0.isLetter || $0 == "√" || $0 == "∛" } ?? false)
                 stack.append(isFn)
             } else if ch == ")" {
                 if !stack.isEmpty { stack.removeLast() }
             }
-            if ch != " " { prev = ch }
         }
         var out = s
         while let top = stack.last, top {

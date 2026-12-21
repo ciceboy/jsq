@@ -256,13 +256,14 @@ private struct Parser {
         if case .op(let c) = tokens[i], c == "^" {
             i += 1
             let exponent = try parseFactor()
-            return pow(base, exponent)
+            return powReal(base, exponent)
         }
         if case .yroot = tokens[i] {
+            // ʸ√x：base 是根指数 y，后面的因子是被开方数 x，如 3ʸ√27 = 3
             i += 1
-            let root = try parseFactor()
-            if root == 0 { throw EvalError.math }
-            return pow(base, 1.0 / root)
+            let radicand = try parseFactor()
+            if base == 0 { throw EvalError.math }
+            return powReal(radicand, 1.0 / base)
         }
         return base
     }
@@ -321,6 +322,23 @@ private struct Parser {
         }
     }
 
+    /// 实数幂：负底数配分母为奇数的分数指数有实数结果，
+    /// 如 (−8)^(1/3) = −2、(−8)^(2/3) = 4，pow 本身会返回 NaN。
+    private func powReal(_ base: Double, _ exponent: Double) -> Double {
+        if base >= 0 || exponent == exponent.rounded() {
+            return pow(base, exponent)
+        }
+        // 指数近似 p/q（q 为奇数）时按实数根处理，符号由 p 的奇偶决定
+        for q in stride(from: 1, through: 99, by: 2) {
+            let p = exponent * Double(q)
+            if abs(p - p.rounded()) < 1e-9 {
+                let magnitude = pow(-base, exponent)
+                return Int(p.rounded()) % 2 == 0 ? magnitude : -magnitude
+            }
+        }
+        return pow(base, exponent)
+    }
+
     private func toRadians(_ x: Double) -> Double {
         radians ? x : x * Double.pi / 180.0
     }
@@ -347,7 +365,13 @@ private struct Parser {
         case "cos":
             return cos(toRadians(x))
         case "tan":
-            return tan(toRadians(x))
+            // tan 在 π/2 + kπ 处无定义；浮点 tan(90°) 会给出 1.6e16 这样的假结果
+            let angle = toRadians(x)
+            let reduced = angle.truncatingRemainder(dividingBy: Double.pi)
+            if abs(abs(reduced) - Double.pi / 2) < 1e-12 {
+                throw EvalError.math
+            }
+            return tan(angle)
         case "asin":
             guard x >= -1, x <= 1 else { throw EvalError.math }
             return fromRadians(asin(x))
