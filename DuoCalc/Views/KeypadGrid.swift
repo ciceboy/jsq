@@ -36,13 +36,35 @@ struct CalcKeyButton: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.4)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(background)
-                )
+                .background(keyBackground)
                 .contentShape(Rectangle())
         }
         .buttonStyle(KeyPressStyle())
+    }
+
+    /// 按键背景：数字键在液玻璃主题下用透明液玻璃，其余用纯色
+    @ViewBuilder
+    private var keyBackground: some View {
+        if style == .digit && theme.glassDigitKeys && !isActive {
+            glassKeyShape
+        } else {
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .fill(background)
+        }
+    }
+
+    /// 透明液玻璃：iOS 26+ 用原生 Liquid Glass；更低系统回退半透明毛玻璃，视觉接近
+    @ViewBuilder
+    private var glassKeyShape: some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        if #available(iOS 26.0, *) {
+            Color.clear
+                .glassEffect(.regular, in: shape)
+        } else {
+            shape
+                .fill(.ultraThinMaterial)
+                .overlay(shape.fill(Color.white.opacity(0.25)))
+        }
     }
 
     private var background: Color {

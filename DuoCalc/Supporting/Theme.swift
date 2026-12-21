@@ -9,6 +9,7 @@ struct CalcTheme: Identifiable, Equatable {
     let backgroundImage: String?
     let backgroundImageWide: String?
     let snowEffect: Bool
+    let glassDigitKeys: Bool
     let digitKey: Color
     let accentKey: Color
     let functionKey: Color
@@ -28,6 +29,7 @@ struct CalcTheme: Identifiable, Equatable {
          backgroundImage: String? = nil,
          backgroundImageWide: String? = nil,
          snowEffect: Bool = false,
+         glassDigitKeys: Bool = false,
          digitKey: String,
          accentKey: String,
          functionKey: String,
@@ -46,6 +48,7 @@ struct CalcTheme: Identifiable, Equatable {
         self.backgroundImage = backgroundImage
         self.backgroundImageWide = backgroundImageWide
         self.snowEffect = snowEffect
+        self.glassDigitKeys = glassDigitKeys
         self.digitKey = Color(hex: digitKey)
         self.accentKey = Color(hex: accentKey)
         self.functionKey = Color(hex: functionKey)
@@ -180,8 +183,8 @@ struct CalcTheme: Identifiable, Equatable {
 
         CalcTheme(id: "christmas", name: "圣诞雪夜", isLight: true,
                   background: "#F2E7EE", backgroundImage: "XmasBG_Tall", backgroundImageWide: "XmasBG_Wide",
-                  snowEffect: true,
-                  digitKey: "#FFFFFF", accentKey: "#D23A2E", functionKey: "#EAF1F8",
+                  snowEffect: true, glassDigitKeys: true,
+                  digitKey: "#FFFFFF", accentKey: "#C9931B", functionKey: "#EAF1F8",
                   digitText: "#24344D", accentText: "#FFFFFF", functionText: "#4A6180",
                   displayText: "#1F2F49", historyText: "#5D7292",
                   iconBackground: "#EAF1F8", separator: "#DFE8F2")
