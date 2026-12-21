@@ -6,6 +6,9 @@ struct CalcTheme: Identifiable, Equatable {
     let isLight: Bool
     let background: Color
     let backgroundEnd: Color?
+    let backgroundImage: String?
+    let backgroundImageWide: String?
+    let snowEffect: Bool
     let digitKey: Color
     let accentKey: Color
     let functionKey: Color
@@ -22,6 +25,9 @@ struct CalcTheme: Identifiable, Equatable {
          isLight: Bool,
          background: String,
          backgroundEnd: String? = nil,
+         backgroundImage: String? = nil,
+         backgroundImageWide: String? = nil,
+         snowEffect: Bool = false,
          digitKey: String,
          accentKey: String,
          functionKey: String,
@@ -37,6 +43,9 @@ struct CalcTheme: Identifiable, Equatable {
         self.isLight = isLight
         self.background = Color(hex: background)
         self.backgroundEnd = backgroundEnd.map { Color(hex: $0) }
+        self.backgroundImage = backgroundImage
+        self.backgroundImageWide = backgroundImageWide
+        self.snowEffect = snowEffect
         self.digitKey = Color(hex: digitKey)
         self.accentKey = Color(hex: accentKey)
         self.functionKey = Color(hex: functionKey)
@@ -59,10 +68,13 @@ struct CalcTheme: Identifiable, Equatable {
         return AnyShapeStyle(background)
     }
 
-    /// 可作为视图背景使用（支持 ignoresSafeArea）
+    /// 可作为视图背景使用（支持 ignoresSafeArea）。
+    /// 设置页等不知道展开状态的场景用竖版图；主界面用 ThemeBackgroundView 按展开状态选图。
     @ViewBuilder
     var backgroundView: some View {
-        if let end = backgroundEnd {
+        if let img = backgroundImage ?? backgroundImageWide {
+            Image(img).resizable().scaledToFill()
+        } else if let end = backgroundEnd {
             LinearGradient(colors: [background, end],
                            startPoint: .topLeading,
                            endPoint: .bottomTrailing)
@@ -164,7 +176,15 @@ struct CalcTheme: Identifiable, Equatable {
                   background: "#FFF8E3", digitKey: "#FFFFFF", accentKey: "#F2A93B", functionKey: "#F9E8BE",
                   digitText: "#4B3415", accentText: "#3B2606", functionText: "#7A5A22",
                   displayText: "#3E2B0F", historyText: "#A38C5A",
-                  iconBackground: "#F6E3B4", separator: "#F1DFB2")
+                  iconBackground: "#F6E3B4", separator: "#F1DFB2"),
+
+        CalcTheme(id: "christmas", name: "圣诞雪夜", isLight: true,
+                  background: "#F2E7EE", backgroundImage: "XmasBG_Tall", backgroundImageWide: "XmasBG_Wide",
+                  snowEffect: true,
+                  digitKey: "#FFFFFF", accentKey: "#D23A2E", functionKey: "#EAF1F8",
+                  digitText: "#24344D", accentText: "#FFFFFF", functionText: "#4A6180",
+                  displayText: "#1F2F49", historyText: "#5D7292",
+                  iconBackground: "#EAF1F8", separator: "#DFE8F2")
     ]
 
     static func theme(id: String) -> CalcTheme {
@@ -183,5 +203,20 @@ extension Color {
                   green: Double((v >> 16) & 0xFF) / 255.0,
                   blue: Double((v >> 8) & 0xFF) / 255.0,
                   opacity: Double(v & 0xFF) / 255.0)
+    }
+}
+
+/// 主界面背景：折叠态/直板屏用竖版图，展开态（宽幅）用横版图；无图主题回退渐变或纯色
+struct ThemeBackgroundView: View {
+    let theme: CalcTheme
+    var unfolded: Bool = false
+
+    var body: some View {
+        if let name = unfolded ? (theme.backgroundImageWide ?? theme.backgroundImage)
+                               : (theme.backgroundImage ?? theme.backgroundImageWide) {
+            Image(name).resizable().scaledToFill()
+        } else {
+            theme.backgroundView
+        }
     }
 }
