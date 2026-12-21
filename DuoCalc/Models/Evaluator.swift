@@ -259,11 +259,11 @@ private struct Parser {
             return powReal(base, exponent)
         }
         if case .yroot = tokens[i] {
-            // ʸ√x：base 是根指数 y，后面的因子是被开方数 x，如 3ʸ√27 = 3
+            // xʸ√y：base 是被开方数 x，后面的因子是根指数 y，如 27ʸ√3 = 3
             i += 1
-            let radicand = try parseFactor()
-            if base == 0 { throw EvalError.math }
-            return powReal(radicand, 1.0 / base)
+            let rootIndex = try parseFactor()
+            if rootIndex == 0 { throw EvalError.math }
+            return powReal(base, 1.0 / rootIndex)
         }
         return base
     }

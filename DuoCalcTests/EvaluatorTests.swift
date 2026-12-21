@@ -46,14 +46,14 @@ final class EvaluatorTests: XCTestCase {
     }
 
     func testYRootOperandOrder() {
-        // ʸ√x：前数是根指数，后数是被开方数
-        XCTAssertEqual(eval("3ʸ√27") ?? 0, 3, accuracy: 1e-12)
-        XCTAssertEqual(eval("2ʸ√16") ?? 0, 4, accuracy: 1e-12)
-        XCTAssertNil(eval("0ʸ√16"))
+        // xʸ√y：前数是被开方数，后数是根指数
+        XCTAssertEqual(eval("27ʸ√3") ?? 0, 3, accuracy: 1e-12)
+        XCTAssertEqual(eval("16ʸ√2") ?? 0, 4, accuracy: 1e-12)
+        XCTAssertNil(eval("16ʸ√0"))
     }
 
     func testNegativeOddRoots() {
-        XCTAssertEqual(eval("3ʸ√(−8)") ?? 0, -2, accuracy: 1e-12)
+        XCTAssertEqual(eval("(−8)ʸ√3") ?? 0, -2, accuracy: 1e-12)
         XCTAssertEqual(eval("(−8)^(1÷3)") ?? 0, -2, accuracy: 1e-12)
         XCTAssertEqual(eval("(−8)^(2÷3)") ?? 0, 4, accuracy: 1e-12)
         XCTAssertNil(eval("(−4)^(1÷2)"))

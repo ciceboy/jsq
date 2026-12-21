@@ -57,7 +57,7 @@ struct ScientificKeypadView: View {
             GridKey(key: .insert("⁻¹"), label: "1/x", col: 0, row: 2, style: .function),
             GridKey(key: .insert("√("), label: "²√x", col: 1, row: 2, style: .function),
             GridKey(key: .insert("∛("), label: "³√x", col: 2, row: 2, style: .function),
-            GridKey(key: .insert("ʸ√"), label: "ʸ√x", col: 3, row: 2, style: .function),
+            GridKey(key: .insert("ʸ√"), label: "ʸ√", col: 3, row: 2, style: .function),
             GridKey(key: .insert("ln("), label: "ln", col: 4, row: 2, style: .function),
             GridKey(key: .insert("log("), label: "log₁₀", col: 5, row: 2, style: .function),
             GridKey(key: .digit("4"), label: "4", col: 6, row: 2),
