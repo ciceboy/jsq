@@ -243,7 +243,12 @@ final class CalculatorModel: ObservableObject {
 
         if opensBlock {
             if endsWithOperand(expr) {
-                expr = wrapped(text, operand: expr)
+                if text == "e^" || text == "10^" {
+                    // 已有操作数时是乘上指数因子：2 10^ 3 = 2×10³，不能把 2 吞进指数
+                    expr += "×" + text + "("
+                } else {
+                    expr = wrapped(text, operand: expr)
+                }
             } else if text == "e^" || text == "10^" {
                 // 带括号打开指数：e^(2+3) 而不是 e^2+3
                 expr += text + "("
@@ -405,6 +410,11 @@ final class CalculatorModel: ObservableObject {
             raw.removeLast()
         }
         if raw == "−" { raw = "0" }
+        // 尾部孤立 E / E±（EE 后指数还没输完）：按 = 时去掉尾巴再算，1E → 1
+        for suffix in ["E−", "E-", "E+", "E"] where raw.hasSuffix(suffix) {
+            raw.removeLast(suffix.count)
+            break
+        }
         let balanced = balanceParens(raw)
         guard let value = Evaluator.evaluate(balanced, radians: radians,
                                              variables: preciseValues),

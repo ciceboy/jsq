@@ -13,6 +13,17 @@ final class EvaluatorTests: XCTestCase {
         XCTAssertEqual(eval("2^3^2"), 512) // 幂运算右结合
     }
 
+    /// 一元负号优先级低于幂和阶乘（主流约定）：−3^2 = −(3^2) = −9
+    func testUnaryMinusLowerPrecedenceThanPower() {
+        XCTAssertEqual(eval("−3^2") ?? 0, -9, accuracy: 1e-12)
+        XCTAssertEqual(eval("−2^3") ?? 0, -8, accuracy: 1e-12)
+        XCTAssertEqual(eval("2^−3") ?? 0, 0.125, accuracy: 1e-12)
+        XCTAssertEqual(eval("−2^−2") ?? 0, -0.25, accuracy: 1e-12)
+        XCTAssertEqual(eval("−3!") ?? 0, -6, accuracy: 1e-12)
+        XCTAssertEqual(eval("−1+2") ?? 0, 1, accuracy: 1e-12)
+        XCTAssertEqual(eval("2×−3") ?? 0, -6, accuracy: 1e-12)
+    }
+
     func testImplicitMultiplication() {
         XCTAssertEqual(eval("2π") ?? 0, 2 * Double.pi, accuracy: 1e-12)
         XCTAssertEqual(eval("(1+1)(2+1)"), 6)

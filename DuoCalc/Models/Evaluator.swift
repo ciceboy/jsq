@@ -251,6 +251,15 @@ private struct Parser {
     }
 
     private mutating func parseFactor() throws -> Double {
+        // 一元负号优先级低于幂和后缀（主流约定）：−3^2 = −(3^2) = −9，−3! = −(3!) = −6
+        if i < tokens.count, case .op(let c) = tokens[i], c == "−" {
+            i += 1
+            return -(try parseFactor())
+        }
+        if i < tokens.count, case .op(let c) = tokens[i], c == "+" {
+            i += 1
+            return try parseFactor()
+        }
         let base = try parseUnary()
         guard i < tokens.count else { return base }
         if case .op(let c) = tokens[i], c == "^" {
@@ -269,14 +278,6 @@ private struct Parser {
     }
 
     private mutating func parseUnary() throws -> Double {
-        if i < tokens.count, case .op(let c) = tokens[i], c == "−" {
-            i += 1
-            return -(try parseUnary())
-        }
-        if i < tokens.count, case .op(let c) = tokens[i], c == "+" {
-            i += 1
-            return try parseUnary()
-        }
         var value = try parsePrimary()
         while i < tokens.count {
             if case .post(let c) = tokens[i] {

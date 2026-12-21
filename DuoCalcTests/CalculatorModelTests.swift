@@ -110,6 +110,32 @@ final class CalculatorModelTests: XCTestCase {
                        pow(2.718281828459045, 5), accuracy: 1e-9)
     }
 
+    /// 已有操作数时按 10^ / e^ 是乘上指数因子：2 10^ 3 = 2000，不能把 2 吞进指数。
+    func testExponentKeysMultiplyAfterOperand() {
+        press([.digit("2"), .insert("10^"), .digit("3"), .equals])
+        XCTAssertEqual(model.history.last?.value ?? 0, 2000, accuracy: 1e-9)
+        press([.clear, .digit("5"), .insert("e^"), .digit("2"), .equals])
+        XCTAssertEqual(model.history.last?.value ?? 0,
+                       5 * pow(2.718281828459045, 2), accuracy: 1e-9)
+        press([.clear, .digit("2"), .multiply, .insert("10^"), .subtract,
+               .digit("3"), .equals])
+        XCTAssertEqual(model.history.last?.value ?? 0, 0.002, accuracy: 1e-12)
+        // = 之后按 e^ 仍应包裹结果：e^(5)
+        press([.clear, .digit("5"), .equals, .insert("e^"), .equals])
+        XCTAssertEqual(model.history.last?.value ?? 0,
+                       pow(2.718281828459045, 5), accuracy: 1e-6)
+    }
+
+    /// EE 后指数没输完按 =：剥掉尾部孤立 E/E± 再算，不报错。
+    func testTrailingIncompleteEETolerated() {
+        press([.digit("1"), .insert("E"), .equals])
+        XCTAssertEqual(model.history.last?.value ?? -1, 1, accuracy: 1e-12)
+        press([.clear, .digit("1"), .insert("E"), .subtract, .equals])
+        XCTAssertEqual(model.history.last?.value ?? -1, 1, accuracy: 1e-12)
+        press([.clear, .digit("1"), .insert("E"), .subtract, .digit("3"), .equals])
+        XCTAssertEqual(model.history.last?.value ?? -1, 0.001, accuracy: 1e-15)
+    }
+
     /// × ÷ ^ 后按 − 输入负数：2×−3 = −6，2^−2 = 0.25。
     func testNegativeOperandAfterMultiplyAndPower() {
         press([.digit("2"), .multiply, .subtract, .digit("3"), .equals])
