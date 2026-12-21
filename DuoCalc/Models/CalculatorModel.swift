@@ -554,7 +554,8 @@ final class CalculatorModel: ObservableObject {
         for (token, value) in preciseValues where out.contains(token) {
             out = out.replacingOccurrences(of: token, with: format(value))
         }
-        return out
+        // xʸ√y 渲染成数学写法 ʸ√x（根指数上标、被开方数在根号里）
+        return PrettyDisplay.yRoot(out)
     }
 
     func format(_ value: Double) -> String {

@@ -128,6 +128,28 @@ final class CalculatorModelTests: XCTestCase {
         XCTAssertEqual(model.history.last?.value ?? 0, 0.001, accuracy: 1e-15)
     }
 
+    /// ʸ√ 显示为数学写法：先输入的被开方数放在根号里，根指数显示为上标。
+    func testYRootDisplayMathNotation() {
+        press([.digit("2"), .digit("7"), .insert("ʸ√"), .digit("3")])
+        XCTAssertEqual(model.displayText, "³√27")
+        press([.equals])
+        XCTAssertEqual(model.history.last?.value ?? 0, 3, accuracy: 1e-12)
+        XCTAssertEqual(model.expressionText, "³√27")
+        // 根指数尚未输入时显示占位符 ʸ
+        press([.clear, .digit("1"), .digit("6"), .insert("ʸ√")])
+        XCTAssertEqual(model.displayText, "ʸ√16")
+        press([.digit("2")])
+        XCTAssertEqual(model.displayText, "²√16")
+        press([.equals])
+        XCTAssertEqual(model.history.last?.value ?? 0, 4, accuracy: 1e-12)
+        // 复合被开方数带括号放进根号
+        press([.clear, .openParen, .subtract, .digit("8"), .closeParen,
+               .insert("ʸ√"), .digit("3")])
+        XCTAssertEqual(model.displayText, "³√(−8)")
+        press([.equals])
+        XCTAssertEqual(model.history.last?.value ?? 0, -2, accuracy: 1e-12)
+    }
+
     func testHistoryStoresRawValue() {
         press([.digit("1"), .divide, .digit("3"), .equals])
         XCTAssertEqual(model.history.last?.result, "0.333333")
