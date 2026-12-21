@@ -27,6 +27,13 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
+      - name: Run unit tests
+        run: |
+          xcodebuild test -project DuoCalc.xcodeproj -scheme DuoCalc \
+            -destination 'platform=iOS Simulator,name=iPhone Duo,OS=27.2' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO
+
       - name: Build app (Release, unsigned)
         run: |
           xcodebuild -project DuoCalc.xcodeproj -scheme DuoCalc -configuration Release \
@@ -50,11 +57,4 @@ jobs:
           name: DuoCalc-unsigned-ipa
           path: DuoCalc-unsigned.ipa
 
-      - name: Build for iPhone Duo simulator
-        run: |
-          xcodebuild -project DuoCalc.xcodeproj -scheme DuoCalc -configuration Debug \
-            -sdk iphonesimulator \
-            -destination 'platform=iOS Simulator,name=iPhone Duo,OS=27.2' \
-            -derivedDataPath build \
-            build -quiet
 
