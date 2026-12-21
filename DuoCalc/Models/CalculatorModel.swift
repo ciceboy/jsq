@@ -26,11 +26,17 @@ final class CalculatorModel: ObservableObject {
     private var errorState = false
     private var memory: Double = 0
     private var noteTargetID: UUID?
-    private let historyKey = "duocalc.history.v1"
+    private let historyKey: String
+    /// 精确数值占位符（⟨n⟩）到原始 Double 的映射。表达式内部只存占位符，
+    /// 显示时替换为格式化文本，避免 1÷3 这类结果被显示小数位截断后再运算。
+    private var preciseValues: [String: Double] = [:]
+    private var preciseCounter = 0
+    /// 最近一次结算的原始结果，供按 = 后的大字显示格式化使用。
+    private var lastResultValue: Double?
 
-
-    init(settings: SettingsStore) {
+    init(settings: SettingsStore, historyKey: String = "duocalc.history.v1") {
         self.settings = settings
+        self.historyKey = historyKey
         if let data = UserDefaults.standard.data(forKey: historyKey),
            let saved = try? JSONDecoder().decode([HistoryEntry].self, from: data) {
             // 旧版本历史按“最新在前”保存；统一迁移为时间正序（最新在最后）
@@ -95,7 +101,7 @@ final class CalculatorModel: ObservableObject {
                 justEvaluated = false
                 errorState = false
             }
-            expr += format(memory)
+            expr += preciseToken(for: memory)
         case .random:
             var s = String(format: "%.6f", Double.random(in: 0..<1))
             while s.hasSuffix("0") { s.removeLast() }
@@ -306,7 +312,7 @@ final class CalculatorModel: ObservableObject {
         var idx = chars.count - 1
         var depth = 0
         var counting = false
-        let postfixSet: [Character] = ["²", "³", "!", "%", "¹", "⁻", "π", "e", "√", "∛", "ʸ"]
+        let postfixSet: [Character] = ["²", "³", "!", "%", "¹", "⁻", "π", "e", "√", "∛", "ʸ", "⟨", "⟩"]
         while idx >= 0 {
             let ch = chars[idx]
             if ch == ")" {
@@ -370,6 +376,13 @@ final class CalculatorModel: ObservableObject {
             return
         }
         if expr.isEmpty { return }
+        if expr.hasSuffix("⟩"),
+           let open = expr.lastIndex(of: "⟨"),
+           expr[expr.index(after: open)..<expr.index(before: expr.endIndex)]
+               .allSatisfy({ $0.isASCIIDigit }) {
+            expr.removeSubrange(open..<expr.endIndex)
+            return
+        }
         let suffixes = [
             "asinh(", "acosh(", "atanh(",
             "sinh(", "cosh(", "tanh(",
@@ -401,24 +414,29 @@ final class CalculatorModel: ObservableObject {
         }
         if raw == "−" { raw = "0" }
         let balanced = balanceParens(raw)
-        guard let value = Evaluator.evaluate(balanced, radians: radians), value.isFinite else {
+        guard let value = Evaluator.evaluate(balanced, radians: radians,
+                                             variables: preciseValues),
+              value.isFinite else {
             errorState = true
             return
         }
         let result = format(value)
-        let entry = HistoryEntry(expression: balanced, result: result)
+        let shownExpression = displayExpression(balanced)
+        let entry = HistoryEntry(expression: shownExpression, result: result, value: value)
         history.append(entry)
         if history.count > 500 {
             history.removeFirst(history.count - 500)
         }
         saveHistory()
-        evaluatedExpression = balanced
-        expr = result
+        evaluatedExpression = shownExpression
+        lastResultValue = value
+        expr = preciseToken(for: value)
         justEvaluated = true
     }
 
     private func clearEntry() {
         expr = ""
+        lastResultValue = nil
         evaluatedExpression = ""
         justEvaluated = false
         errorState = false
@@ -428,7 +446,7 @@ final class CalculatorModel: ObservableObject {
 
     private func refreshDisplay() {
         if errorState {
-            expressionText = expr
+            expressionText = displayExpression(expr)
             displayText = "错误"
             return
         }
@@ -440,20 +458,21 @@ final class CalculatorModel: ObservableObject {
         if justEvaluated {
             // 按 = 之后：上方小字显示完整算式，大字显示结果
             expressionText = evaluatedExpression
-            displayText = expr.replacingOccurrences(of: "−", with: "-")
+            displayText = lastResultValue.map { format($0) }
+                ?? displayExpression(expr).replacingOccurrences(of: "−", with: "-")
             return
         }
         // 输入过程中不结算：大字直接显示正在输入的完整算式
         // 只自动补齐函数键自带的括号（如 sin(90 → sin(90)），手动按的 ( 不显示右括号
         expressionText = ""
-        displayText = balanceFunctionParens(expr)
+        displayText = displayExpression(balanceFunctionParens(expr))
     }
 
     // MARK: - Helpers
 
     private func endsWithOperand(_ s: String) -> Bool {
         guard let last = s.last else { return false }
-        return last.isASCIIDigit || ".)πe!²³%¹".contains(last)
+        return last.isASCIIDigit || ".)πe!²³%¹⟩".contains(last)
     }
 
     private func trailingNumberSuffix(of s: String) -> String {
@@ -507,9 +526,31 @@ final class CalculatorModel: ObservableObject {
     }
 
     private func currentValue() -> Double? {
-        if justEvaluated, let v = Double(displayText) { return v }
+        if justEvaluated, let value = lastResultValue { return value }
         if expr.isEmpty { return 0 }
-        return Evaluator.evaluate(balanceParens(expr), radians: radians)
+        return Evaluator.evaluate(balanceParens(expr), radians: radians,
+                                  variables: preciseValues)
+    }
+
+    /// 为原始数值生成一个内部占位符并登记其精确值。
+    private func preciseToken(for value: Double) -> String {
+        // 只保留当前表达式仍引用的占位符，避免长期使用时无限累积。
+        if preciseValues.count > 64 {
+            preciseValues = preciseValues.filter { expr.contains($0.key) }
+        }
+        preciseCounter += 1
+        let token = "⟨\(preciseCounter)⟩"
+        preciseValues[token] = value
+        return token
+    }
+
+    /// 把表达式里的精确数值占位符替换为格式化文本，仅用于显示与历史记录。
+    private func displayExpression(_ s: String) -> String {
+        var out = s
+        for (token, value) in preciseValues where out.contains(token) {
+            out = out.replacingOccurrences(of: token, with: format(value))
+        }
+        return out
     }
 
     func format(_ value: Double) -> String {
@@ -518,7 +559,7 @@ final class CalculatorModel: ObservableObject {
         let k = min(max(settings.decimals, 0), 8)
         if abs(value) >= 1e15 || abs(value) < 1e-9 {
             let digits = min(max(k, 1), 8)
-            return String(format: "%.\(digits)g", value)
+            return String(format: "%.\(digits)g", value).replacingOccurrences(of: "e", with: "E")
         }
         let f = NumberFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
@@ -595,9 +636,10 @@ final class CalculatorModel: ObservableObject {
     }
 
     func sumAll() {
-        let total = history.compactMap { Double($0.result) }.reduce(0, +)
-        let sum = format(total)
-        expr = sum
+        // 优先用历史里保存的原始数值求和；旧历史没有原始值时才回退到显示字符串。
+        let total = history.compactMap { $0.value ?? Double($0.result) }.reduce(0, +)
+        lastResultValue = total
+        expr = preciseToken(for: total)
         evaluatedExpression = ""
         justEvaluated = true
         errorState = false

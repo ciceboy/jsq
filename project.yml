@@ -39,11 +39,31 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
 
+  DuoCalcTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: DuoCalcTests
+    dependencies:
+      - target: DuoCalc
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.duocalc.tests
+        GENERATE_INFOPLIST_FILE: YES
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/DuoCalc.app/DuoCalc"
+
 schemes:
   DuoCalc:
     build:
       targets:
         DuoCalc: all
+        DuoCalcTests: [test]
+    test:
+      config: Debug
+      targets:
+        - DuoCalcTests
     run:
       config: Debug
     profile:

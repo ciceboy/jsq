@@ -1,0 +1,99 @@
+import XCTest
+@testable import DuoCalc
+
+final class CalculatorModelTests: XCTestCase {
+    private var settings: SettingsStore!
+    private var model: CalculatorModel!
+    private var historyKey: String!
+    private var savedSettings: (sound: String, haptics: Bool, fun: Bool, decimals: Int)!
+
+    override func setUp() {
+        super.setUp()
+        settings = SettingsStore()
+        savedSettings = (settings.soundID, settings.hapticsEnabled,
+                         settings.funSoundEnabled, settings.decimals)
+        settings.soundID = "off"
+        settings.hapticsEnabled = false
+        settings.funSoundEnabled = false
+        settings.decimals = 6
+        historyKey = "duocalc.tests.\(UUID().uuidString)"
+        model = CalculatorModel(settings: settings, historyKey: historyKey)
+    }
+
+    override func tearDown() {
+        UserDefaults.standard.removeObject(forKey: historyKey)
+        settings.soundID = savedSettings.sound
+        settings.hapticsEnabled = savedSettings.haptics
+        settings.funSoundEnabled = savedSettings.fun
+        settings.decimals = savedSettings.decimals
+        model = nil
+        settings = nil
+        super.tearDown()
+    }
+
+    private func press(_ keys: [CalcKey]) {
+        keys.forEach { model.press($0) }
+    }
+
+    /// 核心精度回归：1÷3 显示 0.333333，但继续 ×3 必须得到 1，而不是 0.999999。
+    func testContinuedCalculationKeepsFullPrecision() {
+        press([.digit("1"), .divide, .digit("3"), .equals])
+        XCTAssertEqual(model.displayText, "0.333333")
+        press([.multiply, .digit("3"), .equals])
+        XCTAssertEqual(model.displayText, "1")
+        XCTAssertEqual(model.history.last?.value ?? 0, 1, accuracy: 1e-15)
+    }
+
+    /// 大数结果显示为科学计数法后继续运算，不能把 E 误读为自然常数 e。
+    func testScientificNotationResultContinuesCorrectly() {
+        for digit in "1234567890123456" {
+            model.press(.digit(String(digit)))
+        }
+        model.press(.equals)
+        XCTAssertTrue(model.displayText.contains("E"), model.displayText)
+        XCTAssertFalse(model.displayText.contains("e"), model.displayText)
+        press([.multiply, .digit("2"), .equals])
+        XCTAssertEqual(model.history.last?.value ?? 0,
+                       2_469_135_780_246_912, accuracy: 1)
+    }
+
+    func testFormatUsesUppercaseE() {
+        XCTAssertEqual(model.format(1e15), "1E+15")
+    }
+
+    /// 历史求和用原始数值：两条 1÷3 求和后再 ×3 应得到 2。
+    func testHistorySumUsesRawValues() {
+        press([.digit("1"), .divide, .digit("3"), .equals])
+        press([.digit("1"), .divide, .digit("3"), .equals])
+        model.sumAll()
+        XCTAssertEqual(model.displayText, "0.666667")
+        press([.multiply, .digit("3"), .equals])
+        XCTAssertEqual(model.displayText, "2")
+    }
+
+    /// 记忆召回保留原始精度：存入 1÷3，召回后 ×3 应得到 1。
+    func testMemoryRecallKeepsFullPrecision() {
+        press([.digit("1"), .divide, .digit("3"), .equals, .memoryAdd, .clear])
+        press([.memoryRecall])
+        XCTAssertEqual(model.displayText, "0.333333")
+        press([.multiply, .digit("3"), .equals])
+        XCTAssertEqual(model.displayText, "1")
+    }
+
+    /// 旧版本历史 JSON 没有 value 字段，必须仍能解码。
+    func testLegacyHistoryDecodesWithoutValue() throws {
+        let json = """
+        [{"id":"\(UUID().uuidString)","expression":"1÷3","result":"0.333333","date":0}]
+        """
+        let entries = try JSONDecoder().decode([HistoryEntry].self, from: Data(json.utf8))
+        XCTAssertEqual(entries.count, 1)
+        XCTAssertNil(entries.first?.value)
+        XCTAssertEqual(entries.first?.result, "0.333333")
+    }
+
+    func testHistoryStoresRawValue() {
+        press([.digit("1"), .divide, .digit("3"), .equals])
+        XCTAssertEqual(model.history.last?.result, "0.333333")
+        XCTAssertEqual(model.history.last?.value ?? 0, 1.0 / 3.0, accuracy: 1e-15)
+    }
+}

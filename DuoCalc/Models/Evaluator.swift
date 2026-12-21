@@ -31,10 +31,13 @@ enum Evaluator {
         "log", "ln"
     ]
 
-    static func evaluate(_ input: String, radians: Bool) -> Double? {
+    /// variables 保存内部精确数值占位符（如 ⟨1⟩）对应的原始 Double，
+    /// 避免把格式化后的显示字符串写回表达式造成精度丢失。
+    static func evaluate(_ input: String, radians: Bool,
+                         variables: [String: Double] = [:]) -> Double? {
         let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
-        guard let tokens = tokenize(trimmed), !tokens.isEmpty else { return nil }
+        guard let tokens = tokenize(trimmed, variables: variables), !tokens.isEmpty else { return nil }
         var parser = Parser(tokens: tokens, radians: radians)
         do {
             let value = try parser.parse()
@@ -45,7 +48,7 @@ enum Evaluator {
         }
     }
 
-    private static func tokenize(_ input: String) -> [Tok]? {
+    private static func tokenize(_ input: String, variables: [String: Double]) -> [Tok]? {
         let chars = Array(input)
         var i = 0
         var out: [Tok] = []
@@ -55,6 +58,20 @@ enum Evaluator {
 
             if c == " " {
                 i += 1
+                continue
+            }
+
+            if c == "⟨" {
+                var j = i + 1
+                var name = "⟨"
+                while j < chars.count, chars[j].isASCIIDigit {
+                    name.append(chars[j])
+                    j += 1
+                }
+                guard j < chars.count, chars[j] == "⟩", name.count > 1,
+                      let value = variables[name + "⟩"] else { return nil }
+                out.append(.const(value))
+                i = j + 1
                 continue
             }
 
