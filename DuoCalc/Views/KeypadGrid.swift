@@ -42,15 +42,19 @@ struct CalcKeyButton: View {
         .buttonStyle(KeyPressStyle())
     }
 
-    /// 按键背景：数字键在液玻璃主题下用透明液玻璃，其余用纯色
+    /// 按键背景：液玻璃主题下所有按键都用透明液玻璃，其余用纯色
     @ViewBuilder
     private var keyBackground: some View {
-        if style == .digit && theme.glassDigitKeys && !isActive {
+        if useGlass {
             glassKeyShape
         } else {
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .fill(background)
         }
+    }
+
+    private var useGlass: Bool {
+        theme.glassDigitKeys && !isActive
     }
 
     /// 透明液玻璃：iOS 26+ 用原生 Liquid Glass；更低系统回退半透明毛玻璃，视觉接近
@@ -77,6 +81,7 @@ struct CalcKeyButton: View {
     }
 
     private var textColor: Color {
+        if useGlass { return theme.digitText }
         if isActive { return theme.accentText }
         switch style {
         case .digit: return theme.digitText

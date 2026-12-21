@@ -28,7 +28,7 @@ enum SoundPack: String, CaseIterable, Identifiable {
         case .sand: return "沙沙"
         case .pixel: return "像素"
         case .pulse: return "脉冲"
-        case .bell: return "铃铛"
+        case .bell: return "钢片琴"
         case .off: return "关闭"
         }
     }
@@ -45,7 +45,7 @@ enum SoundPack: String, CaseIterable, Identifiable {
         case .sand: return "滤波噪声，纸页感"
         case .pixel: return "两段方波，8-bit"
         case .pulse: return "低通方波，电子感"
-        case .bell: return "雪橇铃声，清脆叮当"
+        case .bell: return "琴片敲击，清脆纯净"
         case .off: return "不播放音效"
         }
     }
