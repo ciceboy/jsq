@@ -609,6 +609,11 @@ final class CalculatorModel: ObservableObject {
             Haptics.impact(style)
         }
 
+        if settings.soundPack == .scale {
+            AudioService.shared.playScale(key: key)
+            return
+        }
+
         if settings.funSoundEnabled {
             switch settings.funSoundModeValue {
             case .random:

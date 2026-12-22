@@ -6,7 +6,13 @@ final class SettingsStore: ObservableObject {
         didSet { UserDefaults.standard.set(themeID, forKey: "duocalc.themeID") }
     }
     @Published var soundID: String {
-        didSet { UserDefaults.standard.set(soundID, forKey: "duocalc.soundID") }
+        didSet {
+            UserDefaults.standard.set(soundID, forKey: "duocalc.soundID")
+            // 钢琴音阶与搞笑语音互斥：选音阶时自动关闭搞笑
+            if soundID == SoundPack.scale.id && funSoundEnabled {
+                funSoundEnabled = false
+            }
+        }
     }
     @Published var hapticsEnabled: Bool {
         didSet { UserDefaults.standard.set(hapticsEnabled, forKey: "duocalc.haptics") }
@@ -18,7 +24,13 @@ final class SettingsStore: ObservableObject {
         didSet { UserDefaults.standard.set(decimals, forKey: "duocalc.decimals") }
     }
     @Published var funSoundEnabled: Bool {
-        didSet { UserDefaults.standard.set(funSoundEnabled, forKey: "duocalc.funSoundEnabled") }
+        didSet {
+            UserDefaults.standard.set(funSoundEnabled, forKey: "duocalc.funSoundEnabled")
+            // 打开搞笑时自动关掉钢琴音阶，回落到默认水滴
+            if funSoundEnabled && soundID == SoundPack.scale.id {
+                soundID = SoundPack.drop.id
+            }
+        }
     }
     @Published var funSoundMode: String {
         didSet { UserDefaults.standard.set(funSoundMode, forKey: "duocalc.funSoundMode") }
@@ -52,6 +64,10 @@ final class SettingsStore: ObservableObject {
         funSoundMode = FunSoundMode(rawValue: storedMode)?.rawValue ?? FunSoundMode.random.rawValue
         let storedIndex = d.integer(forKey: "duocalc.funSoundIndex")
         funSoundIndex = FunSound.sound(id: storedIndex)?.id ?? 1
+        // 初始化期间 didSet 不触发，兜底保证两者不同时开启
+        if soundID == SoundPack.scale.id && funSoundEnabled {
+            soundID = SoundPack.drop.id
+        }
     }
 
     var funSoundModeValue: FunSoundMode {

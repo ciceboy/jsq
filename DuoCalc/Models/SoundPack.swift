@@ -12,6 +12,7 @@ enum SoundPack: String, CaseIterable, Identifiable {
     case pixel
     case pulse
     case bell
+    case scale
     case off
 
     var id: String { rawValue }
@@ -29,6 +30,7 @@ enum SoundPack: String, CaseIterable, Identifiable {
         case .pixel: return "像素"
         case .pulse: return "脉冲"
         case .bell: return "钢片琴"
+        case .scale: return "钢琴音阶"
         case .off: return "关闭"
         }
     }
@@ -46,6 +48,7 @@ enum SoundPack: String, CaseIterable, Identifiable {
         case .pixel: return "两段方波，8-bit"
         case .pulse: return "低通方波，电子感"
         case .bell: return "琴片敲击，清脆纯净"
+        case .scale: return "按键对应钢琴音阶，可弹出旋律"
         case .off: return "不播放音效"
         }
     }

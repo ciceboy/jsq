@@ -42,6 +42,56 @@ final class AudioService {
         }
     }
 
+    /// 钢琴音阶键位 → 音符文件名（ nil 表示静音：退格、−、+、= 及所有功能/科学键）。
+    /// 音高按低音 sol → sol′ 连续上行排布：
+    /// ( ) G3 · 0 A3 · . B3 · 1 C4 … 7 B4 · 8 C5 · 9 D5 · C E5 · ÷ F5 · × G5
+    static func scaleNote(for key: CalcKey) -> String? {
+        switch key {
+        case .openParen, .closeParen: return "scale_g3"
+        case .digit("0"): return "scale_a3"
+        case .dot: return "scale_b3"
+        case .digit("1"): return "scale_c4"
+        case .digit("2"): return "scale_d4"
+        case .digit("3"): return "scale_e4"
+        case .digit("4"): return "scale_f4"
+        case .digit("5"): return "scale_g4"
+        case .digit("6"): return "scale_a4"
+        case .digit("7"): return "scale_b4"
+        case .digit("8"): return "scale_c5"
+        case .digit("9"): return "scale_d5"
+        case .clear: return "scale_e5"
+        case .divide: return "scale_f5"
+        case .multiply: return "scale_g5"
+        default: return nil
+        }
+    }
+
+    /// 钢琴音阶按键音：走同样的低延迟系统音效通道，静音键直接忽略。
+    func playScale(key: CalcKey) {
+        guard let name = Self.scaleNote(for: key) else { return }
+        audioQueue.async { [weak self] in
+            guard let self else { return }
+            if let sid = self.systemSound(for: name) {
+                AudioServicesPlaySystemSound(sid)
+            } else {
+                self.playViaPlayer(name)
+            }
+        }
+    }
+
+    /// 设置页试听：播放一小段上行音阶（do re mi fa sol）。
+    func playScaleDemo() {
+        let notes = ["scale_c4", "scale_d4", "scale_e4", "scale_f4", "scale_g4"]
+        for (i, name) in notes.enumerated() {
+            audioQueue.asyncAfter(deadline: .now() + Double(i) * 0.13) { [weak self] in
+                guard let self else { return }
+                if let sid = self.systemSound(for: name) {
+                    AudioServicesPlaySystemSound(sid)
+                }
+            }
+        }
+    }
+
     /// 播放一条搞笑语音。
     func playFun(_ sound: FunSound) {
         audioQueue.async { [weak self] in

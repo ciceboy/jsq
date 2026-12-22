@@ -181,4 +181,34 @@ final class CalculatorModelTests: XCTestCase {
         XCTAssertEqual(model.history.last?.result, "0.333333")
         XCTAssertEqual(model.history.last?.value ?? 0, 1.0 / 3.0, accuracy: 1e-15)
     }
+
+    /// 钢琴音阶键位映射：低音 sol → sol′ 连续上行，右侧 4 键及功能键静音。
+    func testScaleNoteMapping() {
+        let expected: [CalcKey: String] = [
+            .openParen: "scale_g3", .closeParen: "scale_g3",
+            .digit("0"): "scale_a3", .dot: "scale_b3",
+            .digit("1"): "scale_c4", .digit("2"): "scale_d4", .digit("3"): "scale_e4",
+            .digit("4"): "scale_f4", .digit("5"): "scale_g4", .digit("6"): "scale_a4",
+            .digit("7"): "scale_b4", .digit("8"): "scale_c5", .digit("9"): "scale_d5",
+            .clear: "scale_e5", .divide: "scale_f5", .multiply: "scale_g5"
+        ]
+        for (key, note) in expected {
+            XCTAssertEqual(AudioService.scaleNote(for: key), note, "键位 \(key) 音符不符")
+            XCTAssertNotNil(Bundle.main.url(forResource: note, withExtension: "wav"), "缺少 \(note).wav")
+        }
+        for silent in [CalcKey.backspace, .subtract, .add, .equals,
+                       .sign, .percent, .insert("sin("), .memoryClear] {
+            XCTAssertNil(AudioService.scaleNote(for: silent), "键位 \(silent) 应静音")
+        }
+    }
+
+    /// 钢琴音阶与搞笑语音互斥，双向切换都会自动关闭另一方。
+    func testScaleAndFunSoundMutualExclusion() {
+        settings.funSoundEnabled = true
+        settings.soundID = SoundPack.scale.id
+        XCTAssertFalse(settings.funSoundEnabled, "选音阶应自动关闭搞笑语音")
+
+        settings.funSoundEnabled = true
+        XCTAssertEqual(settings.soundID, SoundPack.drop.id, "开搞笑应自动切回水滴")
+    }
 }

@@ -198,7 +198,9 @@ struct SoundPickerView: View {
                     ForEach(SoundPack.all) { pack in
                         Button {
                             settings.soundID = pack.id
-                            if pack.id != "off" {
+                            if pack.id == SoundPack.scale.id {
+                                AudioService.shared.playScaleDemo()
+                            } else if pack.id != "off" {
                                 AudioService.shared.play(packID: pack.id, isDigit: true)
                             }
                         } label: {
