@@ -41,7 +41,7 @@ struct VerticalLayoutView: View {
                         HistoryListView(scale: ui, trailingInset: statusInset + safeTrailing)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                             .padding(.leading, 48 * ui + safeLeading)
-                            .padding(.top, 4 + topInset)
+                            .padding(.top, max(4 + topInset, (isDuo ? 0 : safeInsets.top) + 4))
 
                         DisplayView(scale: displayScale)
                             .padding(.leading, 56)
