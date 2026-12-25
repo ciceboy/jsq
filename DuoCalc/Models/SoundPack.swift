@@ -50,7 +50,7 @@ enum SoundPack: String, CaseIterable, Identifiable {
         case .pixel: return "两段方波，8-bit"
         case .pulse: return "低通方波，电子感"
         case .bell: return "琴片敲击，清脆纯净"
-        case .scale: return "按键演奏钢片琴音阶（中音区、延音）"
+        case .scale: return "按键演奏真实钢琴音阶（Yamaha C5 实录，延音）"
         case .fun: return "网络热梗语音，可选三种播放方式"
         case .off: return "不播放音效"
         }

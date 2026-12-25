@@ -191,7 +191,7 @@ final class CalculatorModelTests: XCTestCase {
         ]
         for (key, note) in expected {
             XCTAssertEqual(AudioService.scaleNote(for: key), note, "键位 \(key) 音符不符")
-            // 固定音源：钢片琴 + 中音区 + 延音
+            // 固定音源：真实钢琴（Salamander / Yamaha C5）+ 中音区 + 延音
             let name = AudioService.scaleFileName(note: note)
             XCTAssertEqual(name, "scale_celesta_mid_\(note)_sus")
             XCTAssertNotNil(Bundle.main.url(forResource: name, withExtension: "wav"),

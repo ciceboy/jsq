@@ -278,6 +278,13 @@ struct SoundPickerView: View {
                         }
                     }
                 }
+
+                Text("钢琴音阶采样来源：Salamander Grand Piano（Yamaha C5）by Alexander Holm，CC BY 3.0")
+                    .font(.system(size: 10))
+                    .foregroundColor(theme.historyText.opacity(0.75))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 8)
+                    .padding(.top, 4)
             }
             .padding(.horizontal, 16)
             .padding(.top, 12)

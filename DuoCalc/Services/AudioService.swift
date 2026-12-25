@@ -43,7 +43,8 @@ final class AudioService {
     }
 
     /// 音阶演奏键位 → 基准音符名（nil 表示静音：退格、−、+、= 及所有功能/科学键）。
-    /// 钢片琴中音区（整体下移纯四度），按低音 sol → sol′ 连续上行排布：
+    /// 真实钢琴音阶（Salamander Grand Piano / Yamaha C5 实录，整体下移纯四度），
+    /// 按低音 sol → sol′ 连续上行排布：
     /// ( ) D4 · 0 E4 · . F#4 · 1 G4 … 7 F#5 · 8 G5 · 9 A5 · C B5 · ÷ C6 · × D6
     static func scaleNote(for key: CalcKey) -> String? {
         switch key {
@@ -66,7 +67,7 @@ final class AudioService {
         }
     }
 
-    /// 固定音源：钢片琴 + 中音区 + 延音踏板
+    /// 固定音源：真实钢琴（Salamander Grand Piano / Yamaha C5）+ 中音区 + 延音踏板
     static func scaleFileName(note: String) -> String {
         "scale_celesta_mid_\(note)_sus"
     }
