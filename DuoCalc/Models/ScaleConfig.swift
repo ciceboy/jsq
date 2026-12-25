@@ -30,6 +30,8 @@ enum ScaleTimbre: String, CaseIterable, Identifiable {
         }
     }
 
+    static var all: [ScaleTimbre] { ScaleTimbre.allCases }
+
     static func timbre(id: String) -> ScaleTimbre {
         ScaleTimbre(rawValue: id) ?? .piano
     }
@@ -58,6 +60,8 @@ enum ScaleOctave: String, CaseIterable, Identifiable {
         case .high: return "G5 ~ G7，明亮清亮"
         }
     }
+
+    static var all: [ScaleOctave] { ScaleOctave.allCases }
 
     static func octave(id: String) -> ScaleOctave {
         ScaleOctave(rawValue: id) ?? .mid
