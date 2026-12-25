@@ -42,33 +42,45 @@ final class AudioService {
         }
     }
 
-    /// 钢琴音阶键位 → 音符文件名（ nil 表示静音：退格、−、+、= 及所有功能/科学键）。
-    /// 音高按低音 sol → sol′ 连续上行排布：
-    /// ( ) G3 · 0 A3 · . B3 · 1 C4 … 7 B4 · 8 C5 · 9 D5 · C E5 · ÷ F5 · × G5
+    /// 音阶演奏键位 → 基准音符名（nil 表示静音：退格、−、+、= 及所有功能/科学键）。
+    /// 基准音高按低音 sol → sol′ 连续上行排布，实际音高由所选音区决定：
+    /// ( ) G · 0 A · . B · 1 C … 7 B · 8 C′ · 9 D′ · C E′ · ÷ F′ · × G′
     static func scaleNote(for key: CalcKey) -> String? {
         switch key {
-        case .openParen, .closeParen: return "scale_g3"
-        case .digit("0"): return "scale_a3"
-        case .dot: return "scale_b3"
-        case .digit("1"): return "scale_c4"
-        case .digit("2"): return "scale_d4"
-        case .digit("3"): return "scale_e4"
-        case .digit("4"): return "scale_f4"
-        case .digit("5"): return "scale_g4"
-        case .digit("6"): return "scale_a4"
-        case .digit("7"): return "scale_b4"
-        case .digit("8"): return "scale_c5"
-        case .digit("9"): return "scale_d5"
-        case .clear: return "scale_e5"
-        case .divide: return "scale_f5"
-        case .multiply: return "scale_g5"
+        case .openParen, .closeParen: return "g3"
+        case .digit("0"): return "a3"
+        case .dot: return "b3"
+        case .digit("1"): return "c4"
+        case .digit("2"): return "d4"
+        case .digit("3"): return "e4"
+        case .digit("4"): return "f4"
+        case .digit("5"): return "g4"
+        case .digit("6"): return "a4"
+        case .digit("7"): return "b4"
+        case .digit("8"): return "c5"
+        case .digit("9"): return "d5"
+        case .clear: return "e5"
+        case .divide: return "f5"
+        case .multiply: return "g5"
         default: return nil
         }
     }
 
-    /// 钢琴音阶按键音：走同样的低延迟系统音效通道，静音键直接忽略。
-    func playScale(key: CalcKey) {
-        guard let name = Self.scaleNote(for: key) else { return }
+    /// 按「音色 + 音区 + 音符 + 延音」拼出音源文件名
+    static func scaleFileName(note: String,
+                              timbre: ScaleTimbre,
+                              octave: ScaleOctave,
+                              sustain: Bool) -> String {
+        "scale_\(timbre.rawValue)_\(octave.rawValue)_\(note)\(sustain ? "_sus" : "")"
+    }
+
+    /// 音阶演奏按键音：走同样的低延迟系统音效通道，静音键直接忽略。
+    func playScale(key: CalcKey,
+                   timbre: ScaleTimbre,
+                   octave: ScaleOctave,
+                   sustain: Bool) {
+        guard let note = Self.scaleNote(for: key) else { return }
+        let name = Self.scaleFileName(note: note, timbre: timbre, octave: octave, sustain: sustain)
         audioQueue.async { [weak self] in
             guard let self else { return }
             if let sid = self.systemSound(for: name) {
@@ -79,11 +91,14 @@ final class AudioService {
         }
     }
 
-    /// 设置页试听：播放一小段上行音阶（do re mi fa sol）。
-    func playScaleDemo() {
-        let notes = ["scale_c4", "scale_d4", "scale_e4", "scale_f4", "scale_g4"]
-        for (i, name) in notes.enumerated() {
-            audioQueue.asyncAfter(deadline: .now() + Double(i) * 0.13) { [weak self] in
+    /// 设置页试听：按当前音色/音区/延音播放一小段上行音阶（do re mi fa sol）。
+    func playScaleDemo(timbre: ScaleTimbre,
+                       octave: ScaleOctave,
+                       sustain: Bool) {
+        let notes = ["c4", "d4", "e4", "f4", "g4"]
+        for (i, note) in notes.enumerated() {
+            let name = Self.scaleFileName(note: note, timbre: timbre, octave: octave, sustain: sustain)
+            audioQueue.asyncAfter(deadline: .now() + Double(i) * 0.16) { [weak self] in
                 guard let self else { return }
                 if let sid = self.systemSound(for: name) {
                     AudioServicesPlaySystemSound(sid)

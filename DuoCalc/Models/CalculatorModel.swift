@@ -610,7 +610,10 @@ final class CalculatorModel: ObservableObject {
         }
 
         if settings.soundPack == .scale {
-            AudioService.shared.playScale(key: key)
+            AudioService.shared.playScale(key: key,
+                                          timbre: settings.scaleTimbre,
+                                          octave: settings.scaleOctave,
+                                          sustain: settings.scaleSustain)
             return
         }
 

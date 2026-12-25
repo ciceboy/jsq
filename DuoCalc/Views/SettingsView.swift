@@ -199,7 +199,9 @@ struct SoundPickerView: View {
                         Button {
                             settings.soundID = pack.id
                             if pack.id == SoundPack.scale.id {
-                                AudioService.shared.playScaleDemo()
+                                AudioService.shared.playScaleDemo(timbre: settings.scaleTimbre,
+                                                                  octave: settings.scaleOctave,
+                                                                  sustain: settings.scaleSustain)
                             } else if pack.id != "off" {
                                 AudioService.shared.play(packID: pack.id, isDigit: true)
                             }
@@ -213,6 +215,98 @@ struct SoundPickerView: View {
 
                         if pack.id != SoundPack.all.last?.id {
                             SettingsDivider(theme: theme)
+                        }
+                    }
+                }
+
+                if settings.soundID == SoundPack.scale.id {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("音色")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(theme.historyText)
+                            .padding(.leading, 4)
+
+                        SettingsCard(theme: theme) {
+                            ForEach(ScaleTimbre.all) { item in
+                                Button {
+                                    settings.scaleTimbreID = item.id
+                                    AudioService.shared.playScaleDemo(timbre: item,
+                                                                      octave: settings.scaleOctave,
+                                                                      sustain: settings.scaleSustain)
+                                } label: {
+                                    PickerRow(title: item.name,
+                                              subtitle: item.detail,
+                                              selected: settings.scaleTimbreID == item.id,
+                                              theme: theme)
+                                }
+                                .buttonStyle(.plain)
+
+                                if item.id != ScaleTimbre.all.last?.id {
+                                    SettingsDivider(theme: theme)
+                                }
+                            }
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("音区")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(theme.historyText)
+                            .padding(.leading, 4)
+
+                        SettingsCard(theme: theme) {
+                            ForEach(ScaleOctave.all) { item in
+                                Button {
+                                    settings.scaleOctaveID = item.id
+                                    AudioService.shared.playScaleDemo(timbre: settings.scaleTimbre,
+                                                                      octave: item,
+                                                                      sustain: settings.scaleSustain)
+                                } label: {
+                                    PickerRow(title: item.name,
+                                              subtitle: item.detail,
+                                              selected: settings.scaleOctaveID == item.id,
+                                              theme: theme)
+                                }
+                                .buttonStyle(.plain)
+
+                                if item.id != ScaleOctave.all.last?.id {
+                                    SettingsDivider(theme: theme)
+                                }
+                            }
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("延音")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(theme.historyText)
+                            .padding(.leading, 4)
+
+                        SettingsCard(theme: theme) {
+                            HStack(spacing: 12) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("延音踏板")
+                                        .font(.system(size: 17))
+                                        .foregroundColor(theme.displayText)
+                                    Text("开启后尾音更绵长，适合弹旋律")
+                                        .font(.system(size: 12))
+                                        .foregroundColor(theme.historyText)
+                                }
+                                Spacer()
+                                Toggle("", isOn: Binding(
+                                    get: { settings.scaleSustain },
+                                    set: { newValue in
+                                        settings.scaleSustain = newValue
+                                        AudioService.shared.playScaleDemo(timbre: settings.scaleTimbre,
+                                                                          octave: settings.scaleOctave,
+                                                                          sustain: newValue)
+                                    }
+                                ))
+                                .labelsHidden()
+                                .tint(theme.accentKey)
+                            }
+                            .padding(.horizontal, 18)
+                            .padding(.vertical, 11)
                         }
                     }
                 }
