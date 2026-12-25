@@ -7,13 +7,13 @@ struct BasicKeypadView: View {
     var body: some View {
         KeypadGrid(columns: 4,
                    rows: 5,
-                   gap: 8,
-                   cornerRadius: 15,
+                   gap: 11,
+                   cornerRadius: 16,
                    keys: keys,
                    theme: settings.theme) { key in
             model.press(key)
         }
-        .padding(6)
+        .padding(EdgeInsets(top: 6, leading: 8, bottom: 12, trailing: 8))
     }
 
     private var keys: [GridKey] {

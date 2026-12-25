@@ -221,6 +221,13 @@ extension Color {
                      blue: Double(b1 + (b2 - b1) * t),
                      opacity: Double(a1 + (a2 - a1) * t))
     }
+
+    /// 相对亮度（0~1），用于按按键自身颜色派生高光/暗部/描边
+    var luminance: CGFloat {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard UIColor(self).getRed(&r, green: &g, blue: &b, alpha: &a) else { return 0.5 }
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
 }
 
 /// 主界面背景：折叠态/直板屏用竖版图，展开态（宽幅）用横版图；无图主题回退渐变或纯色

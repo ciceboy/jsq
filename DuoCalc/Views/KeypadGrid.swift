@@ -35,6 +35,7 @@ struct CalcKeyButton: View {
                 Text(label)
                     .font(.system(size: fontSize, weight: style == .digit ? .medium : .semibold))
                     .foregroundColor(textColor)
+                    .shadow(color: textShadowColor, radius: 0.6, x: 0, y: 1)
                     .lineLimit(1)
                     .minimumScaleFactor(0.4)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -42,23 +43,43 @@ struct CalcKeyButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(KeyPressStyle(cornerRadius: cornerRadius,
-                                   baseColor: baseColor,
-                                   isGlass: useGlass))
+                                   baseColor: lipColor,
+                                   borderColor: borderColor,
+                                   isGlass: useGlass,
+                                   isLightKey: isLightKey))
     }
 
-    /// 键帽表层：液玻璃主题保留原生玻璃，其余用「上亮下暗」渐变 + 顶部内高光边
+    /// 键帽表层：液玻璃主题保留原生玻璃，其余为重拟物——深色描边 + 三段凸起渐变
+    /// + 顶部半月高光 + 内高光/内阴影
     @ViewBuilder
     private var capBackground: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         if useGlass {
             glassKeyShape
         } else {
-            shape
-                .fill(LinearGradient(colors: [capTop, capBottom],
-                                     startPoint: .top, endPoint: .bottom))
-                .overlay(
-                    shape.strokeBorder(Color.white.opacity(theme.isLight ? 0.8 : 0.22), lineWidth: 1)
-                )
+            ZStack {
+                shape
+                    .fill(LinearGradient(colors: [capTop, capMid, capBottom],
+                                         startPoint: .top, endPoint: .bottom))
+                // 顶部半月形反光（重拟物最关键的质感）
+                GeometryReader { g in
+                    Ellipse()
+                        .fill(LinearGradient(colors: [Color.white.opacity(glossOpacity),
+                                                      Color.white.opacity(0)],
+                                             startPoint: .top, endPoint: .bottom))
+                        .frame(width: g.size.width * 0.86, height: g.size.height * 0.40)
+                        .position(x: g.size.width / 2, y: g.size.height * 0.23)
+                }
+                // 顶部内高光边 + 底部内阴影（裁切在键帽内，形成内凹质感）
+                shape.strokeBorder(Color.white.opacity(innerHighlight), lineWidth: 2)
+                    .blur(radius: 0.8)
+                    .offset(y: 1)
+                shape.strokeBorder(Color.black.opacity(innerShadow), lineWidth: 4)
+                    .blur(radius: 1.8)
+                    .offset(y: -2)
+            }
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(borderColor, lineWidth: 1.5))
         }
     }
 
@@ -89,22 +110,40 @@ struct CalcKeyButton: View {
         }
     }
 
-    /// 键帽渐变顶部（提亮）、底部（浅色主题保持原色，深色主题略压暗）
+    /// 按「按键自身亮度」而非主题明暗派生，兼容深色主题里的浅色键（如库洛米暗夜）
+    private var isLightKey: Bool {
+        background.luminance > 0.55
+    }
+
+    /// 三段凸起渐变：顶部提亮、中段接近原色、底部压暗
     private var capTop: Color {
-        background.blended(with: .white, amount: theme.isLight ? 0.45 : 0.16)
+        background.blended(with: .white, amount: isLightKey ? 0.82 : 0.30)
+    }
+
+    private var capMid: Color {
+        background.blended(with: .white, amount: isLightKey ? 0.10 : 0.05)
     }
 
     private var capBottom: Color {
-        theme.isLight ? background : background.blended(with: .black, amount: 0.08)
+        background.blended(with: .black, amount: isLightKey ? 0.24 : 0.40)
     }
 
-    /// 键帽厚度底座（暗部）——由主题色自动派生，所有主题统一生效
-    private var baseColor: Color {
+    /// 深色外描边——由主题色派生
+    private var borderColor: Color {
+        background.blended(with: .black, amount: isLightKey ? 0.58 : 0.75)
+    }
+
+    /// 底部厚度边（lip）——由主题色派生
+    private var lipColor: Color {
         if useGlass {
             return Color(red: 0.47, green: 0.55, blue: 0.67, opacity: 0.35)
         }
-        return background.blended(with: .black, amount: theme.isLight ? 0.24 : 0.48)
+        return background.blended(with: .black, amount: isLightKey ? 0.42 : 0.62)
     }
+
+    private var glossOpacity: CGFloat { isLightKey ? 0.62 : 0.22 }
+    private var innerHighlight: CGFloat { isLightKey ? 0.90 : 0.32 }
+    private var innerShadow: CGFloat { isLightKey ? 0.22 : 0.45 }
 
     private var textColor: Color {
         if useGlass { return theme.digitText }
@@ -115,13 +154,32 @@ struct CalcKeyButton: View {
         case .function: return theme.functionText
         }
     }
+
+    /// 深色字配白色高光阴影，浅色字配轻微深色阴影
+    private var textShadowColor: Color {
+        if useGlass { return .clear }
+        return resolvedTextColor.luminance > 0.5
+            ? Color.black.opacity(0.20)
+            : Color.white.opacity(0.45)
+    }
+
+    private var resolvedTextColor: Color {
+        if isActive { return theme.accentText }
+        switch style {
+        case .digit: return theme.digitText
+        case .accent: return theme.accentText
+        case .function: return theme.functionText
+        }
+    }
 }
 
-/// 立体按键：底部厚度边 + 投影，按下时键帽下沉、厚度收窄、阴影收紧
+/// 重拟物按键：厚底边 + 深色外投影 + 外描边，按下时键帽整体下沉、厚度收窄、内阴影加深
 struct KeyPressStyle: ButtonStyle {
     let cornerRadius: CGFloat
     let baseColor: Color
+    let borderColor: Color
     let isGlass: Bool
+    let isLightKey: Bool
 
     func makeBody(configuration: Configuration) -> some View {
         let pressed = configuration.isPressed
@@ -129,13 +187,15 @@ struct KeyPressStyle: ButtonStyle {
         return ZStack {
             shape
                 .fill(baseColor)
-                .offset(y: pressed ? 1 : (isGlass ? 3 : 4))
-                .shadow(color: .black.opacity(pressed ? 0.10 : (isGlass ? 0.16 : 0.22)),
+                .overlay(shape.strokeBorder(borderColor, lineWidth: 1.5))
+                .offset(y: pressed ? 1 : (isGlass ? 3 : 4.5))
+                .shadow(color: .black.opacity(pressed ? 0.26
+                                              : (isGlass ? 0.18 : (isLightKey ? 0.42 : 0.55))),
                         radius: pressed ? 2 : (isGlass ? 8 : 6),
-                        x: 0, y: pressed ? 1 : (isGlass ? 6 : 5))
+                        x: 0, y: pressed ? 2 : (isGlass ? 6 : 6))
             configuration.label
                 .offset(y: pressed ? 3 : 0)
-                .brightness(pressed ? -0.05 : 0)
+                .brightness(pressed ? -0.08 : 0)
         }
         .animation(.easeOut(duration: 0.08), value: pressed)
     }
