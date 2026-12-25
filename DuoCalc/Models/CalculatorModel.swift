@@ -610,31 +610,28 @@ final class CalculatorModel: ObservableObject {
         }
 
         if settings.soundPack == .scale {
-            AudioService.shared.playScale(key: key,
-                                          timbre: settings.scaleTimbre,
-                                          octave: settings.scaleOctave,
-                                          sustain: settings.scaleSustain)
+            AudioService.shared.playScale(key: key)
             return
         }
 
-        if settings.funSoundEnabled {
+        if settings.soundPack == .fun {
             switch settings.funSoundModeValue {
             case .random:
                 AudioService.shared.playFunRandom()
-                return
             case .independent:
                 if let sound = FunSound.sound(id: settings.funSoundIndex) {
                     AudioService.shared.playFun(sound)
                 } else {
                     AudioService.shared.playFunRandom()
                 }
-                return
             case .onEquals:
                 if key == .equals {
                     AudioService.shared.playFunRandom()
-                    return
+                } else {
+                    AudioService.shared.play(packID: SoundPack.drop.id, isDigit: isDigit)
                 }
             }
+            return
         }
 
         AudioService.shared.play(packID: settings.soundID, isDigit: isDigit)

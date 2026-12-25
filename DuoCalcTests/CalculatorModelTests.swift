@@ -5,18 +5,14 @@ final class CalculatorModelTests: XCTestCase {
     private var settings: SettingsStore!
     private var model: CalculatorModel!
     private var historyKey: String!
-    private var savedSettings: (sound: String, haptics: Bool, fun: Bool, decimals: Int,
-                                timbre: String, octave: String, sustain: Bool)!
+    private var savedSettings: (sound: String, haptics: Bool, decimals: Int)!
 
     override func setUp() {
         super.setUp()
         settings = SettingsStore()
-        savedSettings = (settings.soundID, settings.hapticsEnabled,
-                         settings.funSoundEnabled, settings.decimals,
-                         settings.scaleTimbreID, settings.scaleOctaveID, settings.scaleSustain)
+        savedSettings = (settings.soundID, settings.hapticsEnabled, settings.decimals)
         settings.soundID = "off"
         settings.hapticsEnabled = false
-        settings.funSoundEnabled = false
         settings.decimals = 6
         historyKey = "duocalc.tests.\(UUID().uuidString)"
         model = CalculatorModel(settings: settings, historyKey: historyKey)
@@ -26,11 +22,7 @@ final class CalculatorModelTests: XCTestCase {
         UserDefaults.standard.removeObject(forKey: historyKey)
         settings.soundID = savedSettings.sound
         settings.hapticsEnabled = savedSettings.haptics
-        settings.funSoundEnabled = savedSettings.fun
         settings.decimals = savedSettings.decimals
-        settings.scaleTimbreID = savedSettings.timbre
-        settings.scaleOctaveID = savedSettings.octave
-        settings.scaleSustain = savedSettings.sustain
         model = nil
         settings = nil
         super.tearDown()
@@ -199,19 +191,11 @@ final class CalculatorModelTests: XCTestCase {
         ]
         for (key, note) in expected {
             XCTAssertEqual(AudioService.scaleNote(for: key), note, "键位 \(key) 音符不符")
-            // 5 音色 × 3 音区 × 2 延音的组合，音频资源都应存在
-            for timbre in ScaleTimbre.all {
-                for octave in ScaleOctave.all {
-                    for sustain in [false, true] {
-                        let name = AudioService.scaleFileName(note: note,
-                                                              timbre: timbre,
-                                                              octave: octave,
-                                                              sustain: sustain)
-                        XCTAssertNotNil(Bundle.main.url(forResource: name, withExtension: "wav"),
-                                        "缺少 \(name).wav")
-                    }
-                }
-            }
+            // 固定音源：钢片琴 + 中音区 + 延音
+            let name = AudioService.scaleFileName(note: note)
+            XCTAssertEqual(name, "scale_celesta_mid_\(note)_sus")
+            XCTAssertNotNil(Bundle.main.url(forResource: name, withExtension: "wav"),
+                            "缺少 \(name).wav")
         }
         for silent in [CalcKey.backspace, .subtract, .add, .equals,
                        .sign, .percent, .insert("sin("), .memoryClear] {
@@ -219,32 +203,38 @@ final class CalculatorModelTests: XCTestCase {
         }
     }
 
-    /// 音阶演奏默认升一个八度（中音区），音色为钢琴，延音关闭；音色与音区枚举各含预期数量。
-    func testScaleDefaultsAndOptions() {
-        XCTAssertEqual(ScaleTimbre.all.count, 5)
-        XCTAssertEqual(ScaleOctave.all.count, 3)
-        for key in ["duocalc.scaleTimbreID", "duocalc.scaleOctaveID", "duocalc.scaleSustain"] {
-            UserDefaults.standard.removeObject(forKey: key)
-        }
+    /// 搞笑语音并入主音效列表、紧跟钢琴音阶，且与钢琴音阶天然互斥；播放方式与所选语音可持久化。
+    func testFunSoundInMainPack() {
+        let ids = SoundPack.all.map(\.id)
+        XCTAssertEqual(ids.firstIndex(of: "fun"), (ids.firstIndex(of: "scale") ?? -1) + 1,
+                       "搞笑语音应紧跟钢琴音阶")
+        XCTAssertEqual(SoundPack.fun.name, "搞笑语音")
+        settings.soundID = SoundPack.fun.id
+        XCTAssertEqual(settings.soundPack, .fun)
+        settings.funSoundMode = FunSoundMode.independent.rawValue
+        settings.funSoundIndex = 7
         let fresh = SettingsStore()
-        XCTAssertEqual(fresh.scaleTimbre, .piano)
-        XCTAssertEqual(fresh.scaleOctave, .mid)
-        XCTAssertFalse(fresh.scaleSustain)
-        fresh.scaleTimbreID = ScaleTimbre.xylophone.rawValue
-        fresh.scaleOctaveID = ScaleOctave.high.rawValue
-        fresh.scaleSustain = true
-        XCTAssertEqual(fresh.scaleTimbre, .xylophone)
-        XCTAssertEqual(fresh.scaleOctave, .high)
-        XCTAssertTrue(fresh.scaleSustain)
+        XCTAssertEqual(fresh.soundPack, .fun)
+        XCTAssertEqual(fresh.funSoundModeValue, .independent)
+        XCTAssertEqual(fresh.funSoundIndex, 7)
+        settings.soundID = SoundPack.scale.id
+        XCTAssertEqual(settings.soundPack, .scale, "选钢琴音阶应自动互斥搞笑语音")
     }
 
-    /// 钢琴音阶与搞笑语音互斥，双向切换都会自动关闭另一方。
-    func testScaleAndFunSoundMutualExclusion() {
-        settings.funSoundEnabled = true
-        settings.soundID = SoundPack.scale.id
-        XCTAssertFalse(settings.funSoundEnabled, "选音阶应自动关闭搞笑语音")
-
-        settings.funSoundEnabled = true
-        XCTAssertEqual(settings.soundID, SoundPack.drop.id, "开搞笑应自动切回水滴")
+    /// 旧版搞笑语音开关为开启时，升级后自动迁移到音效列表中的「搞笑语音」。
+    func testLegacyFunSoundMigration() {
+        let d = UserDefaults.standard
+        let savedSound = d.string(forKey: "duocalc.soundID")
+        let savedFun = d.object(forKey: "duocalc.funSoundEnabled")
+        d.set(true, forKey: "duocalc.funSoundEnabled")
+        d.set("drop", forKey: "duocalc.soundID")
+        let fresh = SettingsStore()
+        XCTAssertEqual(fresh.soundPack, .fun, "旧版开启的搞笑语音应迁移为新音效项")
+        if let savedFun { d.set(savedFun, forKey: "duocalc.funSoundEnabled") } else {
+            d.removeObject(forKey: "duocalc.funSoundEnabled")
+        }
+        if let savedSound { d.set(savedSound, forKey: "duocalc.soundID") } else {
+            d.removeObject(forKey: "duocalc.soundID")
+        }
     }
 }

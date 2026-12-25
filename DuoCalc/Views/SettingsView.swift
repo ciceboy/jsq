@@ -199,9 +199,14 @@ struct SoundPickerView: View {
                         Button {
                             settings.soundID = pack.id
                             if pack.id == SoundPack.scale.id {
-                                AudioService.shared.playScaleDemo(timbre: settings.scaleTimbre,
-                                                                  octave: settings.scaleOctave,
-                                                                  sustain: settings.scaleSustain)
+                                AudioService.shared.playScaleDemo()
+                            } else if pack.id == SoundPack.fun.id {
+                                if settings.funSoundModeValue == .independent,
+                                   let sound = FunSound.sound(id: settings.funSoundIndex) {
+                                    AudioService.shared.playFun(sound)
+                                } else {
+                                    AudioService.shared.playFunRandom()
+                                }
                             } else if pack.id != "off" {
                                 AudioService.shared.play(packID: pack.id, isDigit: true)
                             }
@@ -219,125 +224,15 @@ struct SoundPickerView: View {
                     }
                 }
 
-                if settings.soundID == SoundPack.scale.id {
+                if settings.soundID == SoundPack.fun.id {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("音色")
+                        Text("播放方式")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundColor(theme.historyText)
                             .padding(.leading, 4)
 
                         SettingsCard(theme: theme) {
-                            ForEach(ScaleTimbre.all) { item in
-                                Button {
-                                    settings.scaleTimbreID = item.id
-                                    AudioService.shared.playScaleDemo(timbre: item,
-                                                                      octave: settings.scaleOctave,
-                                                                      sustain: settings.scaleSustain)
-                                } label: {
-                                    PickerRow(title: item.name,
-                                              subtitle: item.detail,
-                                              selected: settings.scaleTimbreID == item.id,
-                                              theme: theme)
-                                }
-                                .buttonStyle(.plain)
-
-                                if item.id != ScaleTimbre.all.last?.id {
-                                    SettingsDivider(theme: theme)
-                                }
-                            }
-                        }
-                    }
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("音区")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(theme.historyText)
-                            .padding(.leading, 4)
-
-                        SettingsCard(theme: theme) {
-                            ForEach(ScaleOctave.all) { item in
-                                Button {
-                                    settings.scaleOctaveID = item.id
-                                    AudioService.shared.playScaleDemo(timbre: settings.scaleTimbre,
-                                                                      octave: item,
-                                                                      sustain: settings.scaleSustain)
-                                } label: {
-                                    PickerRow(title: item.name,
-                                              subtitle: item.detail,
-                                              selected: settings.scaleOctaveID == item.id,
-                                              theme: theme)
-                                }
-                                .buttonStyle(.plain)
-
-                                if item.id != ScaleOctave.all.last?.id {
-                                    SettingsDivider(theme: theme)
-                                }
-                            }
-                        }
-                    }
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("延音")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(theme.historyText)
-                            .padding(.leading, 4)
-
-                        SettingsCard(theme: theme) {
-                            HStack(spacing: 12) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("延音踏板")
-                                        .font(.system(size: 17))
-                                        .foregroundColor(theme.displayText)
-                                    Text("开启后尾音更绵长，适合弹旋律")
-                                        .font(.system(size: 12))
-                                        .foregroundColor(theme.historyText)
-                                }
-                                Spacer()
-                                Toggle("", isOn: Binding(
-                                    get: { settings.scaleSustain },
-                                    set: { newValue in
-                                        settings.scaleSustain = newValue
-                                        AudioService.shared.playScaleDemo(timbre: settings.scaleTimbre,
-                                                                          octave: settings.scaleOctave,
-                                                                          sustain: newValue)
-                                    }
-                                ))
-                                .labelsHidden()
-                                .tint(theme.accentKey)
-                            }
-                            .padding(.horizontal, 18)
-                            .padding(.vertical, 11)
-                        }
-                    }
-                }
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("搞笑语音")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(theme.historyText)
-                        .padding(.leading, 4)
-
-                    SettingsCard(theme: theme) {
-                        HStack(spacing: 12) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("搞笑语音开关")
-                                    .font(.system(size: 17))
-                                    .foregroundColor(theme.displayText)
-                                Text("网络热梗语音，可选三种播放方式")
-                                    .font(.system(size: 12))
-                                    .foregroundColor(theme.historyText)
-                            }
-                            Spacer()
-                            Toggle("", isOn: $settings.funSoundEnabled)
-                                .labelsHidden()
-                                .tint(theme.accentKey)
-                        }
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 11)
-
-                        if settings.funSoundEnabled {
                             ForEach(FunSoundMode.allCases) { mode in
-                                SettingsDivider(theme: theme)
                                 Button {
                                     settings.funSoundMode = mode.rawValue
                                 } label: {
@@ -347,12 +242,16 @@ struct SoundPickerView: View {
                                               theme: theme)
                                 }
                                 .buttonStyle(.plain)
+
+                                if mode.id != FunSoundMode.allCases.last?.id {
+                                    SettingsDivider(theme: theme)
+                                }
                             }
                         }
                     }
                 }
 
-                if settings.funSoundEnabled && settings.funSoundModeValue == .independent {
+                if settings.soundID == SoundPack.fun.id && settings.funSoundModeValue == .independent {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("选择语音")
                             .font(.system(size: 13, weight: .semibold))
