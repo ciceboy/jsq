@@ -678,7 +678,10 @@ final class CalculatorModel: ObservableObject {
     }
 
     func requestClear() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+        // 先收起动作面板，极短延迟后立刻弹出确认框（不等 0.35 秒）
+        showDisplayMenu = false
+        rowMenuTarget = nil
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
             self.showClearConfirm = true
         }
     }

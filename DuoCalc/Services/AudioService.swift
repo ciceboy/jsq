@@ -1,22 +1,20 @@
-import AudioToolbox
 import AVFoundation
 import Foundation
 
 final class AudioService {
     static let shared = AudioService()
 
-    /// 按键音：走系统音效服务（AudioServicesPlaySystemSound），延迟接近 0，
-    /// 由系统音频服务器直接播放，不受 App 主线程（如雪花动画渲染）繁忙影响。
-    private var systemSounds: [String: SystemSoundID] = [:]
-    /// 文件路径缓存，避免每次按键都做 Bundle 查找
-    private var soundURLs: [String: URL] = [:]
-
-    /// 搞笑语音：AVAudioPlayer 轮转池（需要打断互斥与长音频控制）。
+    /// 所有音效统一走 AVAudioPlayer 轮转预热池，由音量滑块统一控制。
     /// 强引用长期持有，保留防野指针崩溃的修复。
     private var pools: [String: [AVAudioPlayer]] = [:]
     private var cursors: [String: Int] = [:]
     private var currentPlayer: AVAudioPlayer?
     private let poolSize = 4
+
+    /// 音效音量（0...1），由 SettingsStore 同步；对按键音、钢琴音阶、搞笑语音统一生效
+    var soundVolume: Float = 1.0
+    /// 文件路径缓存，避免每次按键都做 Bundle 查找
+    private var soundURLs: [String: URL] = [:]
 
     /// 所有音频调用都在专用串行后台队列上执行，不占用主线程
     private let audioQueue = DispatchQueue(label: "duocalc.audio", qos: .userInteractive)
@@ -32,13 +30,7 @@ final class AudioService {
         if packID == "off" { return }
         let name = packID + (isDigit ? "_d" : "_o")
         audioQueue.async { [weak self] in
-            guard let self else { return }
-            if let sid = self.systemSound(for: name) {
-                AudioServicesPlaySystemSound(sid)
-            } else {
-                // 系统音效注册失败时回退到 AVAudioPlayer
-                self.playViaPlayer(name)
-            }
+            self?.playViaPlayer(name)
         }
     }
 
@@ -72,17 +64,12 @@ final class AudioService {
         "scale_celesta_mid_\(note)_sus"
     }
 
-    /// 音阶演奏按键音：走同样的低延迟系统音效通道，静音键直接忽略。
+    /// 音阶演奏按键音：与搞笑语音同一 AVAudioPlayer 通道，允许音符自然叠音延音。
     func playScale(key: CalcKey) {
         guard let note = Self.scaleNote(for: key) else { return }
         let name = Self.scaleFileName(note: note)
         audioQueue.async { [weak self] in
-            guard let self else { return }
-            if let sid = self.systemSound(for: name) {
-                AudioServicesPlaySystemSound(sid)
-            } else {
-                self.playViaPlayer(name)
-            }
+            self?.playViaPlayer(name, stopOthers: false)
         }
     }
 
@@ -92,10 +79,7 @@ final class AudioService {
         for (i, note) in notes.enumerated() {
             let name = Self.scaleFileName(note: note)
             audioQueue.asyncAfter(deadline: .now() + Double(i) * 0.16) { [weak self] in
-                guard let self else { return }
-                if let sid = self.systemSound(for: name) {
-                    AudioServicesPlaySystemSound(sid)
-                }
+                self?.playViaPlayer(name, stopOthers: false)
             }
         }
     }
@@ -112,16 +96,6 @@ final class AudioService {
         playFun(sound)
     }
 
-    /// 懒注册系统音效：首次使用时创建 SystemSoundID，之后直接复用
-    private func systemSound(for name: String) -> SystemSoundID? {
-        if let id = systemSounds[name] { return id }
-        guard let url = cachedURL(name) else { return nil }
-        var id: SystemSoundID = 0
-        guard AudioServicesCreateSystemSoundID(url as CFURL, &id) == noErr else { return nil }
-        systemSounds[name] = id
-        return id
-    }
-
     private func cachedURL(_ name: String) -> URL? {
         if let u = soundURLs[name] { return u }
         guard let u = Bundle.main.url(forResource: name, withExtension: "wav") else { return nil }
@@ -129,8 +103,9 @@ final class AudioService {
         return u
     }
 
-    /// AVAudioPlayer 路径（搞笑语音 / 回退）：轮转复用已 prepareToPlay 的实例
-    private func playViaPlayer(_ name: String) {
+    /// 统一播放入口：轮转复用已 prepareToPlay 的实例，应用当前音量。
+    /// stopOthers 为 true 时停掉上一次播放（按键音/搞笑语音互斥）；钢琴音阶为 false 允许叠音。
+    private func playViaPlayer(_ name: String, stopOthers: Bool = true) {
         guard let url = cachedURL(name) else { return }
         let arr = pool(for: name, url: url)
         guard !arr.isEmpty else { return }
@@ -139,12 +114,16 @@ final class AudioService {
         let player = arr[idx % arr.count]
         cursors[name] = (idx + 1) % arr.count
 
-        // 同一时刻只响一段：只停掉上一次的播放器
-        if let cur = currentPlayer, cur !== player, cur.isPlaying { cur.stop() }
+        player.volume = min(max(soundVolume, 0), 1)
+        if stopOthers {
+            // 同一时刻只响一段：只停掉上一次的播放器
+            if let cur = currentPlayer, cur !== player, cur.isPlaying { cur.stop() }
+        }
+        // 轮转撞上仍在播放的实例时先归零，避免同一实例被重复触发
         if player.isPlaying { player.stop() }
         if player.currentTime > 0 { player.currentTime = 0 }
+        if stopOthers { currentPlayer = player }
         player.play()
-        currentPlayer = player
     }
 
     private func pool(for name: String, url: URL) -> [AVAudioPlayer] {
@@ -153,6 +132,7 @@ final class AudioService {
         for _ in 0..<poolSize {
             guard let p = try? AVAudioPlayer(contentsOf: url) else { break }
             p.delegate = nil
+            p.volume = min(max(soundVolume, 0), 1)
             p.prepareToPlay()
             arr.append(p)
         }

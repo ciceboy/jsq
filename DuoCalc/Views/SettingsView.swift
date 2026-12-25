@@ -91,6 +91,22 @@ struct SettingsView: View {
 
     private var theme: CalcTheme { settings.theme }
 
+    /// 音量滑块松手时试听当前所选音效，方便感知音量变化
+    private func playVolumePreview() {
+        switch settings.soundPack {
+        case .off: return
+        case .scale: AudioService.shared.playScaleDemo()
+        case .fun:
+            if settings.funSoundModeValue == .independent,
+               let sound = FunSound.sound(id: settings.funSoundIndex) {
+                AudioService.shared.playFun(sound)
+            } else {
+                AudioService.shared.playFunRandom()
+            }
+        default: AudioService.shared.play(packID: settings.soundID, isDigit: true)
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -106,6 +122,30 @@ struct SettingsView: View {
                             }
                         }
                         .buttonStyle(.plain)
+
+                        SettingsDivider(theme: theme)
+
+                        VStack(spacing: 6) {
+                            HStack(spacing: 12) {
+                                Image(systemName: "speaker.wave.2.fill")
+                                    .font(.system(size: 16))
+                                    .foregroundColor(theme.historyText)
+                                Text("音效音量")
+                                    .font(.system(size: 17))
+                                    .foregroundColor(theme.displayText)
+                                Spacer()
+                                Text("\(Int((settings.soundVolume * 100).rounded()))%")
+                                    .font(.system(size: 14))
+                                    .foregroundColor(theme.historyText)
+                            }
+                            Slider(value: $settings.soundVolume, in: 0...1) { editing in
+                                if !editing { playVolumePreview() }
+                            }
+                            .tint(theme.accentKey)
+                            .padding(.leading, 2)
+                        }
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 10)
 
                         SettingsDivider(theme: theme)
 

@@ -33,11 +33,17 @@ struct RootView: View {
         .fullScreenCover(isPresented: $model.showingSettings) {
             SettingsView()
         }
-        .alert("确定清空全部历史？", isPresented: $model.showClearConfirm) {
-            Button("清空", role: .destructive) { model.clearAll() }
-            Button("取消", role: .cancel) {}
-        } message: {
-            Text("清空后无法恢复。")
+        .overlay {
+            if model.showClearConfirm {
+                ClearConfirmOverlay(theme: settings.theme) {
+                    model.showClearConfirm = false
+                    model.clearAll()
+                } onCancel: {
+                    model.showClearConfirm = false
+                }
+                .transition(.opacity)
+                .animation(.easeOut(duration: 0.12), value: model.showClearConfirm)
+            }
         }
         .alert("插入备注", isPresented: $model.showNotePrompt) {
             TextField("备注内容", text: $model.noteDraft)
@@ -56,6 +62,64 @@ struct RootView: View {
                     .transition(.opacity)
                     .allowsHitTesting(false)
             }
+        }
+    }
+}
+
+/// 清空历史确认弹窗：固定在屏幕上部，避免遮住下方键盘按钮
+struct ClearConfirmOverlay: View {
+    let theme: CalcTheme
+    let onConfirm: () -> Void
+    let onCancel: () -> Void
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            // 半透明遮罩，点空白处取消
+            Color.black.opacity(0.32)
+                .ignoresSafeArea()
+                .onTapGesture(perform: onCancel)
+
+            VStack(spacing: 14) {
+                Text("确定清空全部历史？")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundColor(theme.displayText)
+                    .padding(.top, 20)
+
+                Text("清空后无法恢复。")
+                    .font(.system(size: 13))
+                    .foregroundColor(theme.historyText)
+
+                HStack(spacing: 12) {
+                    Button(action: onCancel) {
+                        Text("取消")
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundColor(theme.displayText)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 11)
+                            .background(theme.functionKey)
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+
+                    Button(action: onConfirm) {
+                        Text("清空")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 11)
+                            .background(Color.red)
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, 18)
+                .padding(.bottom, 18)
+            }
+            .frame(width: 280)
+            .background(theme.background)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .shadow(color: .black.opacity(0.25), radius: 18, y: 8)
+            .padding(.top, 90)
         }
     }
 }

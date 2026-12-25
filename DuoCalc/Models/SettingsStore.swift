@@ -23,6 +23,14 @@ final class SettingsStore: ObservableObject {
     @Published var funSoundIndex: Int {
         didSet { UserDefaults.standard.set(funSoundIndex, forKey: "duocalc.funSoundIndex") }
     }
+    @Published var soundVolume: Float {
+        didSet {
+            let clamped = min(max(soundVolume, 0), 1)
+            if clamped != soundVolume { soundVolume = clamped }
+            UserDefaults.standard.set(clamped, forKey: "duocalc.soundVolume")
+            AudioService.shared.soundVolume = clamped
+        }
+    }
 
     init() {
         let d = UserDefaults.standard
@@ -33,7 +41,8 @@ final class SettingsStore: ObservableObject {
             "duocalc.fontLevel": 2,
             "duocalc.decimals": 6,
             "duocalc.funSoundMode": FunSoundMode.random.rawValue,
-            "duocalc.funSoundIndex": 1
+            "duocalc.funSoundIndex": 1,
+            "duocalc.soundVolume": 1.0
         ])
         let storedTheme = d.string(forKey: "duocalc.themeID") ?? "aurora"
         // 旧版本主题已删除时回落到默认主题
@@ -53,6 +62,8 @@ final class SettingsStore: ObservableObject {
         funSoundMode = FunSoundMode(rawValue: storedMode)?.rawValue ?? FunSoundMode.random.rawValue
         let storedIndex = d.integer(forKey: "duocalc.funSoundIndex")
         funSoundIndex = FunSound.sound(id: storedIndex)?.id ?? 1
+        soundVolume = min(max(d.float(forKey: "duocalc.soundVolume"), 0), 1)
+        AudioService.shared.soundVolume = soundVolume
     }
 
     var funSoundModeValue: FunSoundMode {

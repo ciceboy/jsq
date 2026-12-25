@@ -5,12 +5,12 @@ final class CalculatorModelTests: XCTestCase {
     private var settings: SettingsStore!
     private var model: CalculatorModel!
     private var historyKey: String!
-    private var savedSettings: (sound: String, haptics: Bool, decimals: Int)!
+    private var savedSettings: (sound: String, haptics: Bool, decimals: Int, volume: Float)!
 
     override func setUp() {
         super.setUp()
         settings = SettingsStore()
-        savedSettings = (settings.soundID, settings.hapticsEnabled, settings.decimals)
+        savedSettings = (settings.soundID, settings.hapticsEnabled, settings.decimals, settings.soundVolume)
         settings.soundID = "off"
         settings.hapticsEnabled = false
         settings.decimals = 6
@@ -23,6 +23,7 @@ final class CalculatorModelTests: XCTestCase {
         settings.soundID = savedSettings.sound
         settings.hapticsEnabled = savedSettings.haptics
         settings.decimals = savedSettings.decimals
+        settings.soundVolume = savedSettings.volume
         model = nil
         settings = nil
         super.tearDown()
@@ -236,5 +237,25 @@ final class CalculatorModelTests: XCTestCase {
         if let savedSound { d.set(savedSound, forKey: "duocalc.soundID") } else {
             d.removeObject(forKey: "duocalc.soundID")
         }
+    }
+
+    /// 音效音量持久化并同步到 AudioService，范围限定在 0...1，默认 1.0。
+    func testSoundVolumePersistenceAndSync() {
+        let d = UserDefaults.standard
+        d.removeObject(forKey: "duocalc.soundVolume")
+        let fresh = SettingsStore()
+        XCTAssertEqual(fresh.soundVolume, 1.0, "默认音量应为满格")
+        XCTAssertEqual(AudioService.shared.soundVolume, 1.0)
+
+        fresh.soundVolume = 0.35
+        XCTAssertEqual(AudioService.shared.soundVolume, 0.35, "音量变化应即时同步到播放服务")
+        let reloaded = SettingsStore()
+        XCTAssertEqual(reloaded.soundVolume, 0.35, accuracy: 1e-6, "音量应持久化")
+
+        fresh.soundVolume = 2.0
+        XCTAssertEqual(fresh.soundVolume, 1.0, "音量上限应夹到 1")
+        fresh.soundVolume = -1.0
+        XCTAssertEqual(fresh.soundVolume, 0.0, "音量下限应夹到 0")
+        XCTAssertEqual(AudioService.shared.soundVolume, 0.0)
     }
 }
