@@ -32,6 +32,7 @@ enum SoundPack: String, CaseIterable, Identifiable {
         case .pulse: return "脉冲"
         case .bell: return "钢片琴"
         case .scale: return "钢琴音阶"
+        case .fun: return "搞笑语音"
         case .off: return "关闭"
         }
     }
