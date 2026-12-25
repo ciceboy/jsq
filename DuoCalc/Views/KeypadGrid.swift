@@ -87,18 +87,39 @@ struct CalcKeyButton: View {
         theme.glassDigitKeys && !isActive
     }
 
-    /// 透明液玻璃：iOS 26+ 用原生 Liquid Glass；更低系统回退半透明毛玻璃，视觉接近
+    /// 透明液玻璃：iOS 26+ 用原生 Liquid Glass；更低系统回退半透明毛玻璃。
+    /// 叠加顶部半月高光、内高光/阴影与柔和深色描边，保留通透同时增强立体凸起。
     @ViewBuilder
     private var glassKeyShape: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        if #available(iOS 26.0, *) {
-            Color.clear
-                .glassEffect(.regular, in: shape)
-        } else {
-            shape
-                .fill(.ultraThinMaterial)
-                .overlay(shape.fill(Color.white.opacity(0.25)))
+        ZStack {
+            if #available(iOS 26.0, *) {
+                Color.clear
+                    .glassEffect(.regular, in: shape)
+            } else {
+                shape
+                    .fill(.ultraThinMaterial)
+                    .overlay(shape.fill(Color.white.opacity(0.25)))
+            }
+            // 顶部半月形反光
+            GeometryReader { g in
+                Ellipse()
+                    .fill(LinearGradient(colors: [Color.white.opacity(0.58),
+                                                  Color.white.opacity(0)],
+                                         startPoint: .top, endPoint: .bottom))
+                    .frame(width: g.size.width * 0.84, height: g.size.height * 0.38)
+                    .position(x: g.size.width / 2, y: g.size.height * 0.22)
+            }
+            // 顶部内高光边 + 底部内阴影
+            shape.strokeBorder(Color.white.opacity(0.88), lineWidth: 1.8)
+                .blur(radius: 0.7)
+                .offset(y: 1)
+            shape.strokeBorder(Color.black.opacity(0.14), lineWidth: 3)
+                .blur(radius: 1.5)
+                .offset(y: -1.5)
         }
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(borderColor.opacity(0.55), lineWidth: 1.3))
     }
 
     private var background: Color {
@@ -136,7 +157,7 @@ struct CalcKeyButton: View {
     /// 底部厚度边（lip）——由主题色派生
     private var lipColor: Color {
         if useGlass {
-            return Color(red: 0.47, green: 0.55, blue: 0.67, opacity: 0.35)
+            return Color(red: 0.34, green: 0.42, blue: 0.54, opacity: 0.52)
         }
         return background.blended(with: .black, amount: isLightKey ? 0.42 : 0.62)
     }
@@ -157,7 +178,7 @@ struct CalcKeyButton: View {
 
     /// 深色字配白色高光阴影，浅色字配轻微深色阴影
     private var textShadowColor: Color {
-        if useGlass { return .clear }
+        if useGlass { return Color.white.opacity(0.55) }
         return resolvedTextColor.luminance > 0.5
             ? Color.black.opacity(0.20)
             : Color.white.opacity(0.45)
@@ -187,14 +208,14 @@ struct KeyPressStyle: ButtonStyle {
         return ZStack {
             shape
                 .fill(baseColor)
-                .overlay(shape.strokeBorder(borderColor, lineWidth: 1.5))
-                .offset(y: pressed ? 1 : (isGlass ? 3 : 4.5))
+                .overlay(shape.strokeBorder(borderColor.opacity(isGlass ? 0.7 : 1.0), lineWidth: 1.5))
+                .offset(y: pressed ? 1 : (isGlass ? 5 : 4.5))
                 .shadow(color: .black.opacity(pressed ? 0.26
-                                              : (isGlass ? 0.18 : (isLightKey ? 0.42 : 0.55))),
-                        radius: pressed ? 2 : (isGlass ? 8 : 6),
-                        x: 0, y: pressed ? 2 : (isGlass ? 6 : 6))
+                                              : (isGlass ? 0.34 : (isLightKey ? 0.42 : 0.55))),
+                        radius: pressed ? 2 : (isGlass ? 9 : 6),
+                        x: 0, y: pressed ? 2 : (isGlass ? 7 : 6))
             configuration.label
-                .offset(y: pressed ? 3 : 0)
+                .offset(y: pressed ? (isGlass ? 4 : 3) : 0)
                 .brightness(pressed ? -0.08 : 0)
         }
         .animation(.easeOut(duration: 0.08), value: pressed)
