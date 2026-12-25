@@ -43,8 +43,8 @@ final class AudioService {
     }
 
     /// 音阶演奏键位 → 基准音符名（nil 表示静音：退格、−、+、= 及所有功能/科学键）。
-    /// 钢片琴中音区，按低音 sol → sol′ 连续上行排布：
-    /// ( ) G4 · 0 A4 · . B4 · 1 C5 … 7 B5 · 8 C6 · 9 D6 · C E6 · ÷ F6 · × G6
+    /// 钢片琴中音区（整体下移小三度），按低音 sol → sol′ 连续上行排布：
+    /// ( ) E4 · 0 F#4 · . G#4 · 1 A4 … 7 G#5 · 8 A5 · 9 B5 · C C#6 · ÷ D6 · × E6
     static func scaleNote(for key: CalcKey) -> String? {
         switch key {
         case .openParen, .closeParen: return "g3"
