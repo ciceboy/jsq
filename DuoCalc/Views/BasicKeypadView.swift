@@ -7,14 +7,13 @@ struct BasicKeypadView: View {
     var body: some View {
         KeypadGrid(columns: 4,
                    rows: 5,
-                   gap: 1,
-                   cornerRadius: 0,
+                   gap: 8,
+                   cornerRadius: 15,
                    keys: keys,
                    theme: settings.theme) { key in
             model.press(key)
         }
-        // 图片背景主题（如圣诞雪夜）让背景图从按键间隙透出；纯色主题保留分隔色
-        .background(settings.theme.backgroundImage == nil ? settings.theme.separator : Color.clear)
+        .padding(6)
     }
 
     private var keys: [GridKey] {

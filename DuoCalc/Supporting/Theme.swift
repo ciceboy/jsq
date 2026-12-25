@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct CalcTheme: Identifiable, Equatable {
     let id: String
@@ -206,6 +207,19 @@ extension Color {
                   green: Double((v >> 16) & 0xFF) / 255.0,
                   blue: Double((v >> 8) & 0xFF) / 255.0,
                   opacity: Double(v & 0xFF) / 255.0)
+    }
+
+    /// 与另一颜色按比例混合，用于从主题色派生按键高光/暗部/厚度边
+    func blended(with other: Color, amount: CGFloat) -> Color {
+        var r1: CGFloat = 0, g1: CGFloat = 0, b1: CGFloat = 0, a1: CGFloat = 0
+        var r2: CGFloat = 0, g2: CGFloat = 0, b2: CGFloat = 0, a2: CGFloat = 0
+        guard UIColor(self).getRed(&r1, green: &g1, blue: &b1, alpha: &a1),
+              UIColor(other).getRed(&r2, green: &g2, blue: &b2, alpha: &a2) else { return self }
+        let t = min(max(amount, 0), 1)
+        return Color(red: Double(r1 + (r2 - r1) * t),
+                     green: Double(g1 + (g2 - g1) * t),
+                     blue: Double(b1 + (b2 - b1) * t),
+                     opacity: Double(a1 + (a2 - a1) * t))
     }
 }
 

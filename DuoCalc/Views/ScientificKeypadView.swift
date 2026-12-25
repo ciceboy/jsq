@@ -7,12 +7,13 @@ struct ScientificKeypadView: View {
     var body: some View {
         KeypadGrid(columns: 10,
                    rows: 5,
-                   gap: 8,
-                   cornerRadius: 12,
+                   gap: 9,
+                   cornerRadius: 14,
                    keys: keys,
                    theme: settings.theme) { key in
             model.press(key)
         }
+        .padding(4)
     }
 
     private var keys: [GridKey] {
